@@ -616,6 +616,7 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .lgBox button { width:auto; padding:8px 18px; border-radius:8px; font-size:12px; cursor:pointer; }
 .lgBox .lgMain { margin-top:6px; background:#7a4fb0; color:#fff; border:0; font-weight:700; font-size:13px; padding:10px 26px; }
 .lgBox .lgMain:hover { background:#9161cc; }
+.lgBox p.lgHelp { color:#999; font-size:11px; margin:12px 0 4px; }
 .lgRow { display:flex; gap:6px; margin-top:4px; }
 .lgRow button { background:#1d1d1d; border:1px solid #2e2e2e; color:#ddd; }
 .lgLinks { margin-top:10px; font-size:11px; color:#777; }
