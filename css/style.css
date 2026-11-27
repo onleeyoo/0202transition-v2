@@ -787,6 +787,7 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .ccHead span { color:#777; font-size:11px; }
 .ccList { height:200px; overflow-y:auto; padding:6px 10px; display:flex; flex-direction:column; gap:6px; }
 .ccEmpty { color:#666; font-size:11px; text-align:center; margin:auto 0; }
+.ccList > .ccMsg:first-child { margin-top:auto; }   /* few messages: sit at the bottom like a chat */
 .ccMsg { font-size:12px; line-height:1.45; position:relative; }
 .ccMsg b { font-size:11px; font-weight:700; }
 .ccMsg em { font-style:normal; color:#666; font-size:10px; margin-left:6px; }
