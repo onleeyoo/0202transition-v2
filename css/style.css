@@ -803,3 +803,5 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .ccIn input:focus { outline:none; border-color:#b98be0; }
 .ccIn button { background:#2e2340; border:1px solid #4a3566; color:#e9dcff; border-radius:8px; padding:0 12px; font-size:12px; cursor:pointer; }
 .ccIn button:disabled { opacity:.5; }
+.commChatCard { margin-top:10px; padding:0; overflow:hidden; }
+.commChatCard .commChat { margin-top:0; border:none; border-radius:0; background:transparent; }
