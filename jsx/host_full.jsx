@@ -1596,6 +1596,129 @@ var T0202 = (function () {
     }
     function tmpPath(name) { return tmpDir().fsName + SEP + name; }
 
+    /* ---------- source tab (2026-11-30, admin test): drop PNG sources (underline, highlighter, speech box, colour matte,
+       letterbox, vignette) and adjustment layers on a free track. The panel draws the PNG; files live in a folder that
+       is NOT cleaned up (the project points at them). ---------- */
+    function srcDir() {
+        var base = Folder.myDocuments ? Folder.myDocuments.fsName : safeBase();
+        if (SEP === "\\" && /[^\x00-\x7F]|~/.test(base)) base = safeBase();
+        var d1 = new Folder(base + SEP + "0202Transition"); if (!d1.exists) d1.create();
+        var d2 = new Folder(d1.fsName + SEP + "sources"); if (!d2.exists) d2.create();
+        var sq = app.project.activeSequence;
+        return "OK|" + d2.fsName + "|" + SEP + "|" + (sq ? sq.frameSizeHorizontal : 1920) + "|" + (sq ? sq.frameSizeVertical : 1080) + "|" + (sq ? selectedClips(sq).length : 0);
+    }
+    function srcBin() {
+        var name = "0202 소스", root = app.project.rootItem;   /* "0202 소스" */
+        for (var b = 0; b < root.children.numItems; b++) if (root.children[b].type === 2 && root.children[b].name === name) return root.children[b];
+        return root.createBin(name);
+    }
+    function trackFree(tr, st, en) {
+        for (var c = 0; c < tr.clips.numItems; c++) { var k = tr.clips[c]; if (Number(k.start.ticks) < en && Number(k.end.ticks) > st) return false; }
+        return true;
+    }
+    /* range + reference track: selected clip(s) span, else playhead + default length */
+    function srcRange(seq, info, o) {
+        var sel = selectedClips(seq), st, en, ref = -1;
+        if (sel.length && !o.playhead) {
+            st = Infinity; en = 0;
+            for (var i = 0; i < sel.length; i++) { st = Math.min(st, Number(sel[i].clip.start.ticks)); en = Math.max(en, Number(sel[i].clip.end.ticks)); ref = Math.max(ref, sel[i].t); }
+        } else {
+            st = Number(seq.getPlayerPosition().ticks);
+            st = Math.round(st / info.tpf) * info.tpf;
+            en = st + Math.round((Number(o.sec) || 3) * info.fps) * info.tpf;
+        }
+        return { st: st, en: en, ref: ref, sel: sel };
+    }
+    function pickTrack(seq, rg, where) {
+        var n = seq.videoTracks.numTracks, i;
+        var wantBelow = where === "below" || where === "belowOnly";
+        if (wantBelow && rg.ref > 0) for (i = rg.ref - 1; i >= 1; i--) if (trackFree(seq.videoTracks[i], rg.st, rg.en)) return { t: i, below: true };
+        if (where === "belowOnly" && rg.ref >= 0) {
+            /* no free track under the text: insert an empty video track right under it (the text moves up one) */
+            var ck = rg.sel.length ? rg.sel[rg.sel.length - 1].clip : null, cst = ck ? String(ck.start.ticks) : "", cnm = ck ? ck.name : "";
+            try { app.enableQE(); qe.project.getActiveSequence().addTracks(1, rg.ref, 0); } catch (eQ) {}
+            if (seq.videoTracks.numTracks > n) {
+                for (var t2 = 1; t2 < seq.videoTracks.numTracks; t2++) {
+                    var tr2 = seq.videoTracks[t2];
+                    for (var c2 = 0; c2 < tr2.clips.numItems; c2++) {
+                        var k2 = tr2.clips[c2];
+                        if (String(k2.start.ticks) === cst && k2.name === cnm && trackFree(seq.videoTracks[t2 - 1], rg.st, rg.en)) { rg.ref = t2; return { t: t2 - 1, below: true, added: true }; }
+                    }
+                }
+            }
+            return null;
+        }
+        for (i = (rg.ref >= 0 ? rg.ref + 1 : 1); i < n; i++) if (trackFree(seq.videoTracks[i], rg.st, rg.en)) return { t: i, below: false };
+        /* no free track: add one on top (QE), then use it */
+        try { app.enableQE(); qe.project.getActiveSequence().addTracks(1, n, 0); } catch (eA) {}
+        if (seq.videoTracks.numTracks > n && trackFree(seq.videoTracks[n], rg.st, rg.en)) return { t: n, below: false, added: true };
+        return null;
+    }
+    function placeItem(seq, info, item, rg, tk) {
+        var tm = new Time(); tm.ticks = String(rg.st);
+        seq.videoTracks[tk.t].overwriteClip(item, tm);
+        var tr = seq.videoTracks[tk.t], clip = null;
+        for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - rg.st) < info.tpf / 2) clip = tr.clips[c];
+        if (!clip) return null;
+        if (Math.abs(Number(clip.end.ticks) - rg.en) > info.tpf / 2) { try { var te = new Time(); te.ticks = String(rg.en); clip.end = te; } catch (eE) {} }
+        /* select only the new clip, so the panel can animate it with the normal preset engine */
+        for (var s = 0; s < rg.sel.length; s++) { try { rg.sel[s].clip.setSelected(false, true); } catch (eS) {} }
+        try { clip.setSelected(true, true); } catch (eS2) {}
+        return clip;
+    }
+    function srcPlace(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var info = seqInfo(seq), path = decodeURIComponent(o.path), f = new File(path);
+        if (!f.exists) return "ERR|file";
+        var rg = srcRange(seq, info, o);
+        if (o.needSel && rg.ref < 0) return "ERR|nosel";
+        var tk = pickTrack(seq, rg, o.where);
+        if (!tk) return o.where === "belowOnly" ? "ERR|nobelow" : "ERR|notrack";
+        var bin = srcBin();
+        app.project.importFiles([f.fsName], true, bin, false);
+        var item = null;
+        for (var b = bin.children.numItems - 1; b >= 0 && !item; b--) { try { if (new File(bin.children[b].getMediaPath()).fsName === f.fsName) item = bin.children[b]; } catch (eM) {} }
+        if (!item) return "ERR|import";
+        var clip = placeItem(seq, info, item, rg, tk);
+        if (!clip) return "ERR|place";
+        /* highlighter that had to go ABOVE the text: Multiply, like a real marker (text stays readable) */
+        if (!tk.below && o.multiplyAbove) {
+            try {
+                for (var ci = 0; ci < clip.components.numItems; ci++) {
+                    var cp = clip.components[ci];
+                    if (cp.matchName !== "AE.ADBE Opacity") continue;
+                    for (var pi = 0; pi < cp.properties.numItems; pi++) if (pi === 1 || /blend|\uD63C\uD569/i.test(cp.properties[pi].displayName)) { cp.properties[pi].setValue(Number(o.blendVal) || 3, 1); break; }
+                }
+            } catch (eB) {}
+        }
+        return "OK|" + (tk.t + 1) + "|" + (tk.below ? 1 : 0) + "|" + (tk.added ? 1 : 0);
+    }
+    /* adjustment layer: reuse one from the project (Premiere's scripting can't create one) */
+    function findAdj(item) {
+        for (var i = 0; i < item.children.numItems; i++) {
+            var it = item.children[i];
+            if (it.type === 2) { var r = findAdj(it); if (r) return r; continue; }
+            var adj = false;
+            try { if (typeof it.isAdjustmentLayer === "function") adj = it.isAdjustmentLayer(); } catch (e1) {}
+            if (!adj && /^(adjustment layer|조정 레이어)/i.test(it.name)) adj = true;
+            if (adj) return it;
+        }
+        return null;
+    }
+    function srcAdjust(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var info = seqInfo(seq), item = findAdj(app.project.rootItem);
+        if (!item) return "ERR|noadj";
+        var rg = srcRange(seq, info, o);
+        var tk = pickTrack(seq, rg, "above");
+        if (!tk) return "ERR|notrack";
+        var clip = placeItem(seq, info, item, rg, tk);
+        if (!clip) return "ERR|place";
+        return "OK|" + (tk.t + 1) + "|0|" + (tk.added ? 1 : 0);
+    }
+
     function ping() { return "OK|" + app.version; }
 
     /* never let an exception escape as a bare "EvalScript error": report line + message instead */
@@ -1605,6 +1728,6 @@ var T0202 = (function () {
             catch (e) { lastErr = name + " L" + e.line + " " + e.message; return "ERR|ex|" + name + " L" + e.line + " " + e.message; }
         };
     }
-    return { applyPreset: safe(applyPreset, "applyPreset"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), applyPreset: safe(applyPreset, "applyPreset"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();
