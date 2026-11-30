@@ -1625,6 +1625,11 @@ var T0202 = (function () {
     /* range + reference track: selected clip(s) span, else playhead + default length */
     function srcRange(seq, info, o) {
         var sel = selectedClips(seq), st, en, ref = -1;
+        if (o.whole) {
+            /* guides: the whole sequence */
+            var se = Number(seq.end); if (!(se > 0)) { try { se = Number(seq.end.ticks); } catch (eW) {} }
+            return { st: 0, en: Math.max(se, info.tpf * Math.round(info.fps * 3)), ref: -1, sel: sel };
+        }
         if (sel.length && !o.playhead) {
             st = Infinity; en = 0;
             for (var i = 0; i < sel.length; i++) { st = Math.min(st, Number(sel[i].clip.start.ticks)); en = Math.max(en, Number(sel[i].clip.end.ticks)); ref = Math.max(ref, sel[i].t); }
@@ -1637,6 +1642,12 @@ var T0202 = (function () {
     }
     function pickTrack(seq, rg, where) {
         var n = seq.videoTracks.numTracks, i;
+        if (where === "top") {
+            if (trackFree(seq.videoTracks[n - 1], rg.st, rg.en) && n > 1) return { t: n - 1, below: false };
+            try { app.enableQE(); qe.project.getActiveSequence().addTracks(1, n, 0); } catch (eT) {}
+            if (seq.videoTracks.numTracks > n) return { t: seq.videoTracks.numTracks - 1, below: false, added: true };
+            return null;
+        }
         var wantBelow = where === "below" || where === "belowOnly";
         if (wantBelow && rg.ref > 0) for (i = rg.ref - 1; i >= 1; i--) if (trackFree(seq.videoTracks[i], rg.st, rg.en)) return { t: i, below: true };
         if (where === "belowOnly" && rg.ref >= 0) {
@@ -1679,6 +1690,7 @@ var T0202 = (function () {
         if (!f.exists) return "ERR|file";
         var rg = srcRange(seq, info, o);
         if (o.needSel && rg.ref < 0) return "ERR|nosel";
+        if (o.whole) { for (var s0 = 0; s0 < rg.sel.length; s0++) { try { rg.sel[s0].clip.setSelected(false, true); } catch (eD) {} } rg.sel = []; }
         var tk = pickTrack(seq, rg, o.where);
         if (!tk) return o.where === "belowOnly" ? "ERR|nobelow" : "ERR|notrack";
         var bin = srcBin();
