@@ -1608,8 +1608,14 @@ var T0202 = (function () {
         return "OK|" + d2.fsName + "|" + SEP + "|" + (sq ? sq.frameSizeHorizontal : 1920) + "|" + (sq ? sq.frameSizeVertical : 1080) + "|" + (sq ? selectedClips(sq).length : 0);
     }
     function srcBin() {
-        var name = "0202 소스", root = app.project.rootItem;   /* "0202 소스" */
-        for (var b = 0; b < root.children.numItems; b++) if (root.children[b].type === 2 && root.children[b].name === name) return root.children[b];
+        var name = "0202 \uC18C\uC2A4", root = app.project.rootItem;   /* "0202 \uC18C\uC2A4" */
+        var bad = "0202 \u00CF\u00DC\u00E5\u00CF\u00E4\u00A7";   /* same name read in the wrong encoding (before 2.1.10) */
+        for (var b = 0; b < root.children.numItems; b++) {
+            var it = root.children[b];
+            if (it.type !== 2) continue;
+            if (it.name === name) return it;
+            if (it.name === bad) { try { it.name = name; } catch (eRn) {} return it; }
+        }
         return root.createBin(name);
     }
     function trackFree(tr, st, en) {
@@ -1701,7 +1707,7 @@ var T0202 = (function () {
             if (it.type === 2) { var r = findAdj(it); if (r) return r; continue; }
             var adj = false;
             try { if (typeof it.isAdjustmentLayer === "function") adj = it.isAdjustmentLayer(); } catch (e1) {}
-            if (!adj && /^(adjustment layer|조정 레이어)/i.test(it.name)) adj = true;
+            if (!adj && /^(adjustment layer|\uC870\uC815 \uB808\uC774\uC5B4)/i.test(it.name)) adj = true;
             if (adj) return it;
         }
         return null;
@@ -1775,7 +1781,7 @@ var T0202 = (function () {
         } catch (eR) {}
         try { app.project.openSequence(seq.sequenceID); } catch (eO) {}
         if (!sub || !sub.projectItem) return null;
-        try { sub.name = String(clip.name) + " 다리"; } catch (eN) {}       /* "<clip> 다리" */
+        try { sub.name = String(clip.name) + " \uB2E4\uB9AC"; } catch (eN) {}       /* "<clip> \uB2E4\uB9AC" */
         try { sub.projectItem.moveBin(srcBin()); } catch (eB) {}
         var tm = new Time(); tm.ticks = String(st);
         seq.videoTracks[dt].overwriteClip(sub.projectItem, tm);
@@ -1861,7 +1867,7 @@ var T0202 = (function () {
             var fx = getVideoFx(src.displayName);
             if (!fx) { notes.missing = (notes.missing ? notes.missing + ", " : "") + src.displayName; continue; }
             var added = addVideoFxTo(seq, dref, info, qs, fx);
-            if (added) { copyComp(src, added); if (/warp stabilizer|안정화/i.test(src.displayName)) notes.stab = 1; }
+            if (added) { copyComp(src, added); if (/warp stabilizer|\uC548\uC815\uD654/i.test(src.displayName)) notes.stab = 1; }
             dup = seq.videoTracks[dt].clips[ci]; dref.clip = dup;
         }
         /* 4) waist line on screen -> the clip's source space (after its Motion) */
