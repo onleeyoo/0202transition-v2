@@ -1719,45 +1719,124 @@ var T0202 = (function () {
         return "OK|" + (tk.t + 1) + "|0|" + (tk.added ? 1 : 0);
     }
 
-    /* leg stretch (2026-11-30, admin test): one adjustment layer right above the video. Crop hides everything above
-       the waist line (the untouched picture shows through there), Transform stretches the rest down from the waist.
-       The original clip is never touched (multicam, stabilizer, Lumetri, keyframes stay as they are). */
+    /* leg stretch (2026-11-30, admin test) — duplicate method (the user's doc):
+       copy the selected clip onto the track right above (same source range, same Motion/Opacity/effects incl. keys),
+       then on the COPY only: Crop the top down to the waist + Transform stretches below the waist (non-uniform scale,
+       pivot on the waist, in the clip's source space). The original is never touched; delete the copy to undo. */
+    function copyProp(src, dst) {
+        if (!src || !dst) return;
+        var tv = false;
+        try { tv = src.isTimeVarying(); } catch (e0) {}
+        if (tv) {
+            try {
+                var keys = src.getKeys();
+                dst.setTimeVarying(true);
+                for (var k = 0; k < keys.length; k++) {
+                    var v = src.getValueAtKey(keys[k]);
+                    dst.addKey(keys[k]); dst.setValueAtKey(keys[k], v, k === keys.length - 1 ? 1 : 0);
+                    try { dst.setInterpolationTypeAtKey(keys[k], src.getInterpolationTypeAtKey ? src.getInterpolationTypeAtKey(keys[k]) : 0, 0); } catch (eI) {}
+                }
+                return;
+            } catch (eK) {}
+        }
+        try { dst.setValue(src.getValue(), 1); } catch (e1) {}
+    }
+    function copyComp(src, dst) {
+        var n = Math.min(src.properties.numItems, dst.properties.numItems);
+        for (var j = 0; j < n; j++) copyProp(src.properties[j], dst.properties[j]);
+    }
+    function findByNode(seq, nodeId) {
+        for (var t = 0; t < seq.videoTracks.numTracks; t++) {
+            var tr = seq.videoTracks[t];
+            for (var c = 0; c < tr.clips.numItems; c++) if (tr.clips[c].nodeId === nodeId) return { t: t, c: c, clip: tr.clips[c] };
+        }
+        return null;
+    }
+    var INTRINSIC = { "AE.ADBE Motion": 1, "AE.ADBE Opacity": 1, "AE.ADBE Time Remapping": 1, "AE.ADBE Text": 1 };
+    function legOne(seq, info, qs, ref, waist, amt, notes) {
+        var clip = ref.clip, nid = clip.nodeId, pi = clip.projectItem;
+        if (!pi) return "nopi";
+        var sp = 1; try { sp = Number(clip.getSpeed()); } catch (eSp) {}
+        if (sp && Math.abs(Math.abs(sp) - 1) > 1e-6) return "speed";
+        var st = Number(clip.start.ticks), en = Number(clip.end.ticks);
+        /* 1) the track right above must be free here; if not, insert one there */
+        var t0 = ref.t, n = seq.videoTracks.numTracks, dt = -1;
+        if (t0 + 1 < n && trackFree(seq.videoTracks[t0 + 1], st, en)) dt = t0 + 1;
+        else {
+            try { qs.addTracks(1, t0 + 1, 0); } catch (eQ) {}
+            var o2 = findByNode(seq, nid); if (o2) { ref = o2; clip = o2.clip; t0 = o2.t; }
+            if (seq.videoTracks.numTracks > n && t0 + 1 < seq.videoTracks.numTracks && trackFree(seq.videoTracks[t0 + 1], st, en)) { dt = t0 + 1; notes.added = 1; }
+        }
+        if (dt < 0) return "notrack";
+        /* 2) drop the same source range there; remove the audio that comes along */
+        var audBefore = {}, at, ac;
+        for (at = 0; at < seq.audioTracks.numTracks; at++) for (ac = 0; ac < seq.audioTracks[at].clips.numItems; ac++) audBefore[seq.audioTracks[at].clips[ac].nodeId] = 1;
+        var inB = null, outB = null;
+        try { inB = pi.getInPoint(); outB = pi.getOutPoint(); } catch (eIO) {}
+        try { pi.setInPoint(clip.inPoint.seconds, 4); pi.setOutPoint(clip.outPoint.seconds, 4); } catch (eS) {}
+        var tm = new Time(); tm.ticks = String(st);
+        seq.videoTracks[dt].overwriteClip(pi, tm);
+        try { if (inB) pi.setInPoint(inB.seconds, 4); if (outB) pi.setOutPoint(outB.seconds, 4); } catch (eR) {}
+        for (at = 0; at < seq.audioTracks.numTracks; at++) {
+            var atr = seq.audioTracks[at];
+            for (ac = atr.clips.numItems - 1; ac >= 0; ac--) { var a = atr.clips[ac]; if (!audBefore[a.nodeId]) { try { a.remove(0, 0); } catch (eA) {} } }
+        }
+        var tr = seq.videoTracks[dt], ci = -1;
+        for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - st) < info.tpf / 2) ci = c;
+        if (ci < 0) return "place";
+        var dup = tr.clips[ci];
+        if (Math.abs(Number(dup.end.ticks) - en) > info.tpf / 2) { try { var te = new Time(); te.ticks = String(en); dup.end = te; } catch (eE) {} }
+        /* multicam: switch it on like the original (the angle itself can't be read or set by script) */
+        try { if (pi.isMulticamClip && pi.isMulticamClip()) { notes.multicam = (notes.multicam || 0) + 1; var qt = qs.getVideoTrackAt(dt), qi = qeItemFor(qt, ci, dup, info.tpf); if (qi && qi.setMulticam) qi.setMulticam(true); } } catch (eM) {}
+        /* 3) same Motion / Opacity / effects (values + keyframes), in the same order */
+        var oc = clip.components, dref = { t: dt, c: ci, clip: dup }, i, j;
+        for (i = 0; i < oc.numItems; i++) {
+            var src = oc[i];
+            if (INTRINSIC[src.matchName]) {
+                var dc = dup.components;
+                for (j = 0; j < dc.numItems; j++) if (dc[j].matchName === src.matchName) { copyComp(src, dc[j]); break; }
+                continue;
+            }
+            var fx = getVideoFx(src.displayName);
+            if (!fx) { notes.missing = (notes.missing ? notes.missing + ", " : "") + src.displayName; continue; }
+            var added = addVideoFxTo(seq, dref, info, qs, fx);
+            if (added) { copyComp(src, added); if (/warp stabilizer|안정화/i.test(src.displayName)) notes.stab = 1; }
+            dup = seq.videoTracks[dt].clips[ci]; dref.clip = dup;
+        }
+        /* 4) waist line on screen -> the clip's source space (after its Motion) */
+        var sw = seqToSource(dup, info, [0.5, waist]), wy = Math.max(0.02, Math.min(0.98, sw[1]));
+        var crop = addVideoFxTo(seq, dref, info, qs, getVideoFx("Crop"));
+        if (crop) { var top = prmByName(crop, "Top", "Crop"); try { top.setValue(wy * 100, 1); } catch (eC) {} } else notes.nocrop = 1;
+        dup = seq.videoTracks[dt].clips[ci]; dref.clip = dup;
+        var tf = addVideoFxTo(seq, dref, info, qs, getVideoFx("Transform"));
+        if (!tf || !isTF(tf.matchName)) return "notf";
+        var tt = transformTargets(tf), pv = [0.5, wy];
+        try { tt.uni.setValue(false, 1); } catch (eU) {}
+        try { tt.anchor.setValue(pv, 1); tt.pos.setValue(pv, 1); } catch (eP) {}
+        try { tt.scale.setValue(amt * 100, 1); tt.sw.setValue(100, 1); } catch (eSc) {}
+        bicubic(tt);
+        notes.track = dt + 1;
+        try { clip.setSelected(false, true); dup.setSelected(true, true); } catch (eSel) {}
+        return "";
+    }
     function legApply(o) {
         var seq = app.project.activeSequence;
         if (!seq) return "ERR|noseq";
-        var info = seqInfo(seq), item = findAdj(app.project.rootItem);
-        var rg = srcRange(seq, info, {});
-        if (rg.ref < 0) return "ERR|nosel";
-        if (!item) return "ERR|noadj";
-        var lo = 99; for (var q = 0; q < rg.sel.length; q++) lo = Math.min(lo, rg.sel[q].t);
-        var n = seq.videoTracks.numTracks, tk = null, note = "";
-        /* right above the video, so captions on higher tracks are not stretched */
-        if (lo + 1 < n && trackFree(seq.videoTracks[lo + 1], rg.st, rg.en)) tk = { t: lo + 1 };
-        if (!tk) {
-            try { app.enableQE(); qe.project.getActiveSequence().addTracks(1, lo + 1, 0); } catch (eQ) {}
-            if (seq.videoTracks.numTracks > n && trackFree(seq.videoTracks[lo + 1], rg.st, rg.en)) tk = { t: lo + 1, added: true };
-        }
-        if (!tk) { rg.ref = lo; tk = pickTrack(seq, rg, "above"); note = "high"; }
-        if (!tk) return "ERR|notrack";
-        var clip = placeItem(seq, info, item, rg, tk);
-        if (!clip) return "ERR|place";
-        var tr = seq.videoTracks[tk.t], ci = -1;
-        for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - rg.st) < info.tpf / 2) ci = c;
+        var info = seqInfo(seq), sel = selectedClips(seq);
+        if (!sel.length) return "ERR|nosel";
         var qs = null;
         try { app.enableQE(); qs = qe.project.getActiveSequence(); } catch (e0) {}
-        if (!qs || ci < 0) return "ERR|notf|noqe";
-        var ref = { t: tk.t, c: ci, clip: tr.clips[ci] };
+        if (!qs) return "ERR|notf|noqe";
         var waist = Math.max(0.05, Math.min(0.95, Number(o.waist) || 0.55)), amt = Math.max(1, Math.min(1.3, Number(o.amt) || 1.08));
-        var crop = addFxVerified(seq, ref, info, qs, "Crop");
-        if (crop) { var top = prmByName(crop, "Top", "Crop"); try { top.setValue(waist * 100, 1); } catch (eC) {} }
-        var tf = addFxVerified(seq, ref, info, qs, "Transform");
-        if (!tf || !isTF(tf.matchName)) return "ERR|notf";
-        var t = transformTargets(tf), pt = [info.w / 2, info.h * waist];
-        try { t.uni.setValue(false, 1); } catch (eU) {}
-        try { t.anchor.setValue(pt, 1); t.pos.setValue(pt, 1); } catch (eA) {}
-        try { t.scale.setValue(amt * 100, 1); t.sw.setValue(100, 1); } catch (eS) {}
-        bicubic(t);
-        return "OK|" + (tk.t + 1) + "|" + (crop ? 1 : 0) + "|" + (tk.added ? 1 : 0) + "|" + note;
+        var nodes = []; for (var k = 0; k < sel.length; k++) nodes.push(sel[k].clip.nodeId);
+        var done = 0, fails = [], notes = {};
+        for (var s = 0; s < nodes.length; s++) {
+            var ref = findByNode(seq, nodes[s]); if (!ref) continue;
+            var r = legOne(seq, info, qs, ref, waist, amt, notes);
+            if (r) fails.push(r); else done++;
+        }
+        if (!done) return "ERR|" + (fails[0] || "place");
+        return "OK|" + done + "|" + (notes.track || "") + "|" + (notes.added ? 1 : 0) + "|" + (notes.multicam || 0) + "|" + (notes.stab ? 1 : 0) + "|" + (notes.nocrop ? 1 : 0) + "|" + encodeURIComponent(notes.missing || "") + "|" + fails.length;
     }
 
     function ping() { return "OK|" + app.version; }
