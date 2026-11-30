@@ -1753,6 +1753,40 @@ var T0202 = (function () {
         return null;
     }
     var INTRINSIC = { "AE.ADBE Motion": 1, "AE.ADBE Opacity": 1, "AE.ADBE Time Remapping": 1, "AE.ADBE Text": 1 };
+    /* nest-first copy (multicam / clips with effects): make a sub-sequence of exactly this clip's range on its own
+       track (createSubsequence keeps the multicam angle, effects and keyframes as they are), and drop that nest on
+       the free track above. Sequence in/out and track targeting are put back afterwards. */
+    function nestCopy(seq, info, clip, t0, dt, st, en) {
+        var vt = [], at = [], i, inS = null, outS = null;
+        try { inS = seq.getInPoint(); outS = seq.getOutPoint(); } catch (e0) {}
+        for (i = 0; i < seq.videoTracks.numTracks; i++) { try { vt.push(seq.videoTracks[i].isTargeted()); } catch (e1) { vt.push(false); } }
+        for (i = 0; i < seq.audioTracks.numTracks; i++) { try { at.push(seq.audioTracks[i].isTargeted()); } catch (e2) { at.push(false); } }
+        var sub = null;
+        try {
+            for (i = 0; i < seq.videoTracks.numTracks; i++) seq.videoTracks[i].setTargeted(i === t0, true);
+            for (i = 0; i < seq.audioTracks.numTracks; i++) seq.audioTracks[i].setTargeted(false, true);
+            seq.setInPoint(st / 254016000000); seq.setOutPoint(en / 254016000000);
+            sub = seq.createSubsequence(false);
+        } catch (eS) { sub = null; }
+        try {
+            for (i = 0; i < vt.length && i < seq.videoTracks.numTracks; i++) seq.videoTracks[i].setTargeted(vt[i], true);
+            for (i = 0; i < at.length && i < seq.audioTracks.numTracks; i++) seq.audioTracks[i].setTargeted(at[i], true);
+            if (inS !== null) seq.setInPoint(Number(inS)); if (outS !== null) seq.setOutPoint(Number(outS));
+        } catch (eR) {}
+        try { app.project.openSequence(seq.sequenceID); } catch (eO) {}
+        if (!sub || !sub.projectItem) return null;
+        try { sub.name = String(clip.name) + " 다리"; } catch (eN) {}       /* "<clip> 다리" */
+        try { sub.projectItem.moveBin(srcBin()); } catch (eB) {}
+        var tm = new Time(); tm.ticks = String(st);
+        seq.videoTracks[dt].overwriteClip(sub.projectItem, tm);
+        var tr = seq.videoTracks[dt];
+        for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - st) < info.tpf / 2) return { c: c, clip: tr.clips[c] };
+        return null;
+    }
+    function hasEffects(clip) {
+        try { for (var i = 0; i < clip.components.numItems; i++) if (!INTRINSIC[clip.components[i].matchName]) return true; } catch (e) {}
+        return false;
+    }
     function legOne(seq, info, qs, ref, waist, amt, notes) {
         var clip = ref.clip, nid = clip.nodeId, pi = clip.projectItem;
         if (!pi) return "nopi";
@@ -1771,6 +1805,30 @@ var T0202 = (function () {
         /* 2) drop the same source range there; remove the audio that comes along */
         var audBefore = {}, at, ac;
         for (at = 0; at < seq.audioTracks.numTracks; at++) for (ac = 0; ac < seq.audioTracks[at].clips.numItems; ac++) audBefore[seq.audioTracks[at].clips[ac].nodeId] = 1;
+        var mc = false; try { mc = !!(pi.isMulticamClip && pi.isMulticamClip()); } catch (eMc) {}
+        if (mc || hasEffects(clip)) {
+            /* nest first, then stretch the nest (frame space = screen space, so the waist is used as-is) */
+            var nc = nestCopy(seq, info, clip, t0, dt, st, en);
+            for (at = 0; at < seq.audioTracks.numTracks; at++) {
+                var atr0 = seq.audioTracks[at];
+                for (ac = atr0.clips.numItems - 1; ac >= 0; ac--) { var a0 = atr0.clips[ac]; if (!audBefore[a0.nodeId]) { try { a0.remove(0, 0); } catch (eA0) {} } }
+            }
+            if (!nc) return "nest";
+            var nref = { t: dt, c: nc.c, clip: nc.clip }, wy0 = waist;
+            var crop0 = addVideoFxTo(seq, nref, info, qs, getVideoFx("Crop"));
+            if (crop0) { try { prmByName(crop0, "Top", "Crop").setValue(wy0 * 100, 1); } catch (eC0) {} } else notes.nocrop = 1;
+            nref.clip = seq.videoTracks[dt].clips[nc.c];
+            var tf0 = addVideoFxTo(seq, nref, info, qs, getVideoFx("Transform"));
+            if (!tf0 || !isTF(tf0.matchName)) return "notf";
+            var t2 = transformTargets(tf0);
+            try { t2.uni.setValue(false, 1); } catch (eU0) {}
+            try { t2.anchor.setValue([0.5, wy0], 1); t2.pos.setValue([0.5, wy0], 1); } catch (eP0) {}
+            try { t2.scale.setValue(amt * 100, 1); t2.sw.setValue(100, 1); } catch (eS0) {}
+            bicubic(t2);
+            notes.track = dt + 1; notes.nested = (notes.nested || 0) + 1;
+            try { clip.setSelected(false, true); seq.videoTracks[dt].clips[nc.c].setSelected(true, true); } catch (eSel0) {}
+            return "";
+        }
         var inB = null, outB = null;
         try { inB = pi.getInPoint(); outB = pi.getOutPoint(); } catch (eIO) {}
         try { pi.setInPoint(clip.inPoint.seconds, 4); pi.setOutPoint(clip.outPoint.seconds, 4); } catch (eS) {}
@@ -1836,7 +1894,7 @@ var T0202 = (function () {
             if (r) fails.push(r); else done++;
         }
         if (!done) return "ERR|" + (fails[0] || "place");
-        return "OK|" + done + "|" + (notes.track || "") + "|" + (notes.added ? 1 : 0) + "|" + (notes.multicam || 0) + "|" + (notes.stab ? 1 : 0) + "|" + (notes.nocrop ? 1 : 0) + "|" + encodeURIComponent(notes.missing || "") + "|" + fails.length;
+        return "OK|" + done + "|" + (notes.track || "") + "|" + (notes.added ? 1 : 0) + "|" + (notes.multicam || 0) + "|" + (notes.stab ? 1 : 0) + "|" + (notes.nocrop ? 1 : 0) + "|" + encodeURIComponent(notes.missing || "") + "|" + fails.length + "|" + (notes.nested || 0);
     }
 
     function ping() { return "OK|" + app.version; }
