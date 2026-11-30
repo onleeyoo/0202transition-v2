@@ -1719,6 +1719,47 @@ var T0202 = (function () {
         return "OK|" + (tk.t + 1) + "|0|" + (tk.added ? 1 : 0);
     }
 
+    /* leg stretch (2026-11-30, admin test): one adjustment layer right above the video. Crop hides everything above
+       the waist line (the untouched picture shows through there), Transform stretches the rest down from the waist.
+       The original clip is never touched (multicam, stabilizer, Lumetri, keyframes stay as they are). */
+    function legApply(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var info = seqInfo(seq), item = findAdj(app.project.rootItem);
+        var rg = srcRange(seq, info, {});
+        if (rg.ref < 0) return "ERR|nosel";
+        if (!item) return "ERR|noadj";
+        var lo = 99; for (var q = 0; q < rg.sel.length; q++) lo = Math.min(lo, rg.sel[q].t);
+        var n = seq.videoTracks.numTracks, tk = null, note = "";
+        /* right above the video, so captions on higher tracks are not stretched */
+        if (lo + 1 < n && trackFree(seq.videoTracks[lo + 1], rg.st, rg.en)) tk = { t: lo + 1 };
+        if (!tk) {
+            try { app.enableQE(); qe.project.getActiveSequence().addTracks(1, lo + 1, 0); } catch (eQ) {}
+            if (seq.videoTracks.numTracks > n && trackFree(seq.videoTracks[lo + 1], rg.st, rg.en)) tk = { t: lo + 1, added: true };
+        }
+        if (!tk) { rg.ref = lo; tk = pickTrack(seq, rg, "above"); note = "high"; }
+        if (!tk) return "ERR|notrack";
+        var clip = placeItem(seq, info, item, rg, tk);
+        if (!clip) return "ERR|place";
+        var tr = seq.videoTracks[tk.t], ci = -1;
+        for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - rg.st) < info.tpf / 2) ci = c;
+        var qs = null;
+        try { app.enableQE(); qs = qe.project.getActiveSequence(); } catch (e0) {}
+        if (!qs || ci < 0) return "ERR|notf|noqe";
+        var ref = { t: tk.t, c: ci, clip: tr.clips[ci] };
+        var waist = Math.max(0.05, Math.min(0.95, Number(o.waist) || 0.55)), amt = Math.max(1, Math.min(1.3, Number(o.amt) || 1.08));
+        var crop = addFxVerified(seq, ref, info, qs, "Crop");
+        if (crop) { var top = prmByName(crop, "Top", "Crop"); try { top.setValue(waist * 100, 1); } catch (eC) {} }
+        var tf = addFxVerified(seq, ref, info, qs, "Transform");
+        if (!tf || !isTF(tf.matchName)) return "ERR|notf";
+        var t = transformTargets(tf), pt = [info.w / 2, info.h * waist];
+        try { t.uni.setValue(false, 1); } catch (eU) {}
+        try { t.anchor.setValue(pt, 1); t.pos.setValue(pt, 1); } catch (eA) {}
+        try { t.scale.setValue(amt * 100, 1); t.sw.setValue(100, 1); } catch (eS) {}
+        bicubic(t);
+        return "OK|" + (tk.t + 1) + "|" + (crop ? 1 : 0) + "|" + (tk.added ? 1 : 0) + "|" + note;
+    }
+
     function ping() { return "OK|" + app.version; }
 
     /* never let an exception escape as a bare "EvalScript error": report line + message instead */
@@ -1728,6 +1769,6 @@ var T0202 = (function () {
             catch (e) { lastErr = name + " L" + e.line + " " + e.message; return "ERR|ex|" + name + " L" + e.line + " " + e.message; }
         };
     }
-    return { srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), applyPreset: safe(applyPreset, "applyPreset"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), applyPreset: safe(applyPreset, "applyPreset"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();

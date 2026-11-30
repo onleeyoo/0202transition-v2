@@ -835,3 +835,5 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .srcFrame { position:relative; }
 .srcFrame canvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
 .srcModal .zaFoot button[disabled] { opacity:.4; pointer-events:none; }
+.commRoom.scrolly { overflow-y:auto; overscroll-behavior:contain; }
+.commRoom .roomFloor { position:absolute; left:0; width:1px; height:1px; pointer-events:none; }
