@@ -1805,7 +1805,10 @@ var T0202 = (function () {
         /* 2) drop the same source range there; remove the audio that comes along */
         var audBefore = {}, at, ac;
         for (at = 0; at < seq.audioTracks.numTracks; at++) for (ac = 0; ac < seq.audioTracks[at].clips.numItems; ac++) audBefore[seq.audioTracks[at].clips[ac].nodeId] = 1;
+        /* multicam: isMulticamClip() says false for a multicam clip in the timeline (seen 11-30), but its source is a
+           sequence -> any sequence source (multicam or nest) goes the nest-first way so the angle/content stays exact */
         var mc = false; try { mc = !!(pi.isMulticamClip && pi.isMulticamClip()); } catch (eMc) {}
+        try { if (!mc && pi.isSequence && pi.isSequence()) mc = true; } catch (eSq) {}
         if (mc || hasEffects(clip)) {
             /* nest first, then stretch the nest (frame space = screen space, so the waist is used as-is) */
             var nc = nestCopy(seq, info, clip, t0, dt, st, en);
