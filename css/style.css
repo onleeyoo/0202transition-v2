@@ -837,3 +837,11 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .srcModal .zaFoot button[disabled] { opacity:.4; pointer-events:none; }
 .commRoom.scrolly { overflow-y:auto; overscroll-behavior:contain; }
 .commRoom .roomFloor { position:absolute; left:0; width:1px; height:1px; pointer-events:none; }
+/* source tab choices: radio style (2026-11-30) */
+.srcSeg { display:flex; flex-wrap:wrap; gap:4px 14px; flex:1; }
+.srcSeg button { display:inline-flex; align-items:center; gap:6px; padding:4px 0; background:none; border:0; color:var(--sub); font-size:12px; }
+.srcSeg button::before { content:""; width:12px; height:12px; border-radius:50%; border:1.5px solid #666; box-sizing:border-box; flex:none; }
+.srcSeg button.on { color:#fff; }
+.srcSeg button.on::before { border-color:#b98be0; background:radial-gradient(circle, #b98be0 0 3.5px, transparent 4px); }
+.srcSeg button:hover::before { border-color:#9a7bc0; }
+.srcSeg button small { color:#777; font-size:10px; }
