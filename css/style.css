@@ -876,10 +876,12 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 @keyframes popIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform:none; } }
 
 /* 2026-12-01 (admin): fold the preset options card */
-.optFold { display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; background:none; border:0; padding:0 2px 6px; color:#9a9a9a; font-size:11.5px; cursor:pointer; text-align:left; }
-.optFold:hover { color:#ddd; }
-.optFold .ofT { font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.optFold .ofA { flex:none; font-size:11px; color:#b98be0; }
+.optFold { display:flex; width:100%; align-items:center; justify-content:flex-start; gap:8px; background:none; border:0; padding:0 2px 8px; color:#eee; cursor:pointer; text-align:left; }
+.optFold .ofC { flex:none; color:#cfcfcf; transition:transform .15s; }
+.optFold .ofT { flex:none; font-size:13px; font-weight:700; }
+.optFold .ofS { min-width:0; font-size:11.5px; color:#8f8f8f; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.optFold:hover .ofC, .optFold:hover .ofS { color:#fff; }
+.stickyOpts.folded .optFold .ofC { transform:rotate(-90deg); }
 .stickyOpts.folded .optGrid { display:none; }
 .stickyOpts.folded .optFold { padding-bottom:0; }
 /* too-short panel: room collapses, the count button stays */
