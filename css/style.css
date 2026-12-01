@@ -868,3 +868,9 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .commSky.skyMini .skyTime { font-size: 26px; margin-top: 2px; letter-spacing: -.5px; }
 .commSky.skyMini .skyMoon { width: 24px; height: 24px; top: 10%; box-shadow: -6px 5px 0 0 #ffe08a; }
 .commSky.skyMini .skySun { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+
+/* 2026-12-01 (admin): emoji / lines pop-up opened from my bean */
+.commSay.commPop { margin-top:8px; padding:10px; border:1px solid #3a2d4d; border-radius:10px; background:#1a1622; animation: popIn .16s ease-out; }
+.commSay.commPop.hidden { display:none; }
+.commSay.commPop + .commEdit { margin-top:6px; }
+@keyframes popIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform:none; } }
