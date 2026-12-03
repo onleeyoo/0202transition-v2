@@ -164,3 +164,8 @@
 /* [다시 만들기] in the same purple */
 .twRoot .go { background-color:#7a4fc2 !important; }
 .twRoot .go:hover { background-color:#8a5fd4 !important; }
+
+/* 2026-12-03: multi-line text box made of one <input> per line */
+.twRoot .tLines { display:flex; flex-direction:column; min-height:48px; max-height:160px; overflow-y:auto; background:#161616; border:1px solid #3f3f3f; border-radius:6px; padding:3px 0; cursor:text; }
+.twRoot .tLines:focus-within { border-color:#b98be0; }
+.twRoot .form .tLines input.tLine { width:100%; background:transparent; border:0; border-radius:0; padding:2px 7px; font-size:13px; line-height:18px; color:#e6e6e6; outline:none; }
