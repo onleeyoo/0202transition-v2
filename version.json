@@ -1,7 +1,7 @@
 {
- "v": "2.1.27",
+ "v": "2.1.28",
  "loader": 1,
- "built": "2026-12-03T13:22Z",
+ "built": "2026-12-03T13:26Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -27,11 +27,11 @@
  "len": {
   "js/presets.js": 34582,
   "js/v2_pre.js": 4778,
-  "js/main.js": 305342,
+  "js/main.js": 304812,
   "js/typer/xml.js": 9449,
   "js/typer/fx.js": 19821,
-  "js/typer/pr_cep.js": 13139,
-  "js/typer/typer_main.js": 72412,
+  "js/typer/pr_cep.js": 12955,
+  "js/typer/typer_main.js": 72254,
   "js/typer/typer_mount.js": 10240,
   "js/source.js": 64546,
   "js/v2_guard.js": 29674,
