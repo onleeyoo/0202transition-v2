@@ -132,6 +132,15 @@ var T0202TWX = (function () {
         var en = st + Number(o.frames) * info.tpf, tIdx;
         if (o.mode === "replace") tIdx = tr;
         else tIdx = freeTrack(seq, o.mode === "above" ? tr + 1 : 0, st, en);
+        if (tIdx < 0 && o.mode === "above" && o.addTrack) {
+            /* no free track above the source: add one video track on top (QE), then use it */
+            try {
+                app.enableQE();
+                var qs = qe.project.getActiveSequence(), nT = seq.videoTracks.numTracks;
+                qs.addTracks(1, nT, 0);
+                if (seq.videoTracks.numTracks > nT) tIdx = freeTrack(seq, tr + 1, st, en);
+            } catch (eQ) {}
+        }
         if (tIdx < 0) { try { new File(path).remove(); } catch (e0) {} return "ERR|notrack"; }
         var before = {}, s0, nseq = null;
         for (s0 = 0; s0 < app.project.sequences.numSequences; s0++) before[app.project.sequences[s0].sequenceID] = 1;
