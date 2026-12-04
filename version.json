@@ -1,7 +1,7 @@
 {
- "v": "2.1.32",
+ "v": "2.1.33",
  "loader": 1,
- "built": "2026-12-04T13:13Z",
+ "built": "2026-12-04T15:13Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -25,7 +25,7 @@
   "typer": "jsx/typer.jsx"
  },
  "len": {
-  "js/presets.js": 35200,
+  "js/presets.js": 34605,
   "js/v2_pre.js": 4778,
   "js/main.js": 318391,
   "js/typer/xml.js": 9449,
