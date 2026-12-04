@@ -902,3 +902,7 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .fam:hover .famStar, .famStar.on { display:block; }
 .famStar:hover { color:#fff; border-color:#666; }
 .famStar.on { color:#f3c44e; border-color:#5a4a22; }
+#pfavSec .fam { cursor:grab; }
+#pfavSec .fam.dragging { opacity:.35; }
+#pfavSec .fam.dropL { box-shadow: inset 3px 0 0 #b98be0; }
+#pfavSec .fam.dropR { box-shadow: inset -3px 0 0 #b98be0; }
