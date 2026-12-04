@@ -906,3 +906,8 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 #pfavSec .fam.dragging { opacity:.35; }
 #pfavSec .fam.dropL { box-shadow: inset 3px 0 0 #b98be0; }
 #pfavSec .fam.dropR { box-shadow: inset -3px 0 0 #b98be0; }
+/* 2026-12-05 (admin): Notion-style lifted block while reordering favorites */
+.liftGhost { position:fixed !important; left:0; top:0; margin:0 !important; z-index:9999; pointer-events:none; box-shadow:0 14px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); border-radius:9px; opacity:.97; transition:none; }
+.liftHole { opacity:.22; outline:1px dashed #5a5a5a; outline-offset:-1px; }
+body.lifting, body.lifting * { cursor:grabbing !important; user-select:none !important; }
+#pfavSec .fam, #favGrid .fbtn { touch-action:none; }
