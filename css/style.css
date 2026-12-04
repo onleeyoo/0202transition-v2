@@ -886,3 +886,11 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .stickyOpts.folded .optFold { padding-bottom:0; }
 /* too-short panel: room collapses, the count button stays */
 .commRoom.roomHide { height:0 !important; min-height:0 !important; overflow:hidden !important; border:0 !important; margin:0 !important; }
+
+/* 2026-12-04 (admin): full caption on hover for cut-off preset descriptions */
+.capTip { position:fixed; z-index:9500; display:none; flex-direction:column; gap:2px; padding:8px 10px; border-radius:9px; background:#26222e; border:1px solid #4a3a60; box-shadow:0 8px 20px rgba(0,0,0,.5); pointer-events:none; word-break:keep-all; }
+.capTip.on { display:flex; animation: capIn .14s ease-out; }
+.capTip b { font-size:12px; color:#fff; }
+.capTip small { font-size:10px; color:#a99bbf; }
+.capTip span { font-size:11.5px; line-height:1.45; color:#ddd; }
+@keyframes capIn { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:none; } }
