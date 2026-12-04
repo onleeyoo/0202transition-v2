@@ -896,3 +896,9 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .capTip li { position:relative; padding-left:10px; font-size:11.5px; line-height:1.45; color:#d6d6d6; }
 .capTip li::before { content:"-"; position:absolute; left:0; color:#8f8f8f; }
 @keyframes capIn { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:none; } }
+
+/* 2026-12-05 (admin): preset favorites star (top-right of a card, on hover) */
+.famStar { position:absolute; top:-8px; right:8px; z-index:2; display:none; width:20px; height:20px; padding:0; border-radius:50%; border:1px solid #444; background:#262626; color:#bdbdbd; font-size:12px; line-height:18px; text-align:center; cursor:pointer; }
+.fam:hover .famStar, .famStar.on { display:block; }
+.famStar:hover { color:#fff; border-color:#666; }
+.famStar.on { color:#f3c44e; border-color:#5a4a22; }
