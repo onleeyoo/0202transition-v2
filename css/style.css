@@ -909,3 +909,6 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .famStar.on { color:#f3c44e; border-color:#5a4a22; }
 #pfavSec .fam { cursor:grab; }
 #pfavSec .fam.dragging { opacity:.35; }
+/* NEW tag on newly added effect cards (top-right; the ☆ takes its place on hover) */
+.fam .newTag { position:absolute; top:-7px; right:8px; z-index:2; padding:2px 6px; border-radius:8px; font-size:9px; font-weight:800; line-height:1; letter-spacing:.3px; color:#fff; background:#e0457b; box-shadow:0 0 0 1px rgba(0,0,0,.35); pointer-events:none; }
+.fam:hover .newTag { display:none; }
