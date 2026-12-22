@@ -170,5 +170,29 @@
 .twRoot .tLines:focus-within { border-color:#b98be0; }
 .twRoot .form .tLines input.tLine { width:100%; background:transparent; border:0; border-radius:0; padding:2px 7px; font-size:13px; line-height:18px; color:#e6e6e6; outline:none; }
 /* 2026-12-20 타자 커서 */
-.twRoot .curBox { flex: none; margin-left: 6px; }
 .twRoot #tw-curBtn { width: 30px; height: 24px; border-radius: 6px; border: 1px solid #3f3f3f; background-color: #fff; }
+/* cursor options: opens under [커서 있음], styled like Premiere's Essential Graphics "Appearance" */
+.twRoot .curSub { margin: 8px 0 2px; padding: 4px 0 2px; border-top: 1px solid #3a3a3a; word-break: keep-all; }
+.twRoot .curSub .pHead { color: #d6d6d6; font-size: 12px; margin: 8px 0 6px; }
+.twRoot .curSub .pRow { display: flex; flex-direction: row; align-items: center; min-height: 26px; }
+.twRoot .curSub .pLbl { width: 40px; flex: none; color: #a3a3a3; font-size: 11px; }
+.twRoot .curSub .pLbl.wide { width: auto; color: #d6d6d6; font-size: 12px; margin-left: 8px; }
+.twRoot .curSub .pDiv { height: 1px; background-color: #3a3a3a; margin: 10px 0 2px; }
+.twRoot .curSub .pNote { color: #8c8c8c; font-size: 11px; margin: 4px 0 2px 24px; line-height: 1.5; }
+.twRoot .curSub .pChk { width: 14px; height: 14px; border: 1px solid #9a9a9a; border-radius: 2px; box-sizing: border-box; position: relative; flex: none; }
+.twRoot .curSub .pChk.on { background-color: #d6d6d6; border-color: #d6d6d6; }
+.twRoot .curSub .pChk.on::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #1d1d1d; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.twRoot #tw-blinkChk { cursor: pointer; padding: 0; }
+.twRoot .curBox { flex: none; }
+.twRoot .curBox .colorPop { left: 0; right: auto; }
+.twRoot #tw-curBtn.pSwatch { width: 46px; height: 22px; border-radius: 2px; border: 1px solid #5a5a5a; background-color: #fff; }
+.twRoot #tw-curBtn.pSwatch:hover { border-color: #9a9a9a; }
+.twRoot .curCode { margin-left: 10px; color: #a3a3a3; font-size: 11px; letter-spacing: 0.3px; }
+.twRoot .curRange { -webkit-appearance: none; appearance: none; border: 0; padding: 0; border-radius: 0; flex: 1; min-width: 0; height: 14px; margin: 0 6px 0 0; background: transparent; }
+.twRoot .curRange::-webkit-slider-runnable-track { height: 2px; background-color: #5a5a5a; border-radius: 1px; }
+.twRoot .curRange::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border-radius: 50%; border: 2px solid #c8c8c8; background-color: #232323; box-sizing: border-box; }
+.twRoot .curRange:hover::-webkit-slider-thumb { border-color: #fff; }
+.twRoot .pVal { width: 38px; flex: none; text-align: right; background: transparent; border: 0; color: #4b9cff; font-size: 12px; padding: 0; -moz-appearance: textfield; }
+.twRoot .pVal::-webkit-inner-spin-button, .twRoot .pVal::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.twRoot .pVal:focus { outline: none; color: #7db8ff; border-bottom: 1px solid #4b9cff; }
+.twRoot .pUnit { width: 14px; flex: none; color: #8c8c8c; font-size: 11px; margin-left: 2px; }
