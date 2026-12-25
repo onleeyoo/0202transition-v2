@@ -1938,7 +1938,9 @@ var T0202 = (function () {
         try { pi = clip.projectItem; } catch (e0) {}
         if (pi) { try { path = pi.getMediaPath() || ""; } catch (e1) {} }
         nm = path.replace(/^.*[\\\/]/, "");
-        var m = /^0202src_([a-z0-9]+)\./i.exec(nm) || /^0202_([a-z0-9]+)_/i.exec(nm);
+        var m = /^0202src_([a-z0-9]+)(?:-([a-z]\d))?\./i.exec(nm);   /* -x2 / -x3 = more snow or rain, -s2 / -s3 = smaller bokeh */
+        if (m) return { k: m[1].toLowerCase(), path: path, vr: m[2] ? m[2].toLowerCase() : "" };
+        m = /^0202_([a-z0-9]+)_/i.exec(nm);
         if (m) return { k: m[1].toLowerCase(), path: path };
         var adj = false;
         try { if (pi && typeof pi.isAdjustmentLayer === "function") adj = pi.isAdjustmentLayer(); } catch (e2) {}
@@ -2017,6 +2019,13 @@ var T0202 = (function () {
         var f = srcFill(k, info); if (Math.abs(f - 100) < 0.5) return;
         var mo = srcComp(k, /Motion/); if (mo) try { mo.properties[1].setValue(f, 1); } catch (e) {}
     }
+    /* extra scale so a layer turned by rot degrees still covers the whole frame */
+    function srcCover(rot, info) {
+        var a = Math.abs(Number(rot) || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+        return Math.max((info.w * c + info.h * s) / info.w, (info.w * s + info.h * c) / info.h);
+    }
+    function srcRot(k) { var mo = srcComp(k, /Motion/); try { return mo ? Number(mo.properties[4].getValue()) || 0 : 0; } catch (e) { return 0; } }
+    function srcScPct(k, info) { var mo = srcComp(k, /Motion/); try { return Number(mo.properties[1].getValue()) / (srcFill(k, info) * srcCover(srcRot(k), info)) * 100; } catch (e) { return 100; } }
     function srcSel() {
         var seq = app.project.activeSequence;
         if (!seq) return "{}";
@@ -2025,7 +2034,8 @@ var T0202 = (function () {
         var clip = kd.clip, out = ['"k":' + q(kd.k), '"t":' + (kd.t + 1), '"id":' + q(clip.nodeId), '"path":' + q(kd.path)];
         var op = srcComp(clip, /Opacity/), mo = srcComp(clip, /Motion/);
         if (op) { out.push('"op":' + srcVal(op.properties[0])); out.push('"bl":' + srcVal(op.properties[1])); }
-        if (mo) { try { out.push('"sc":' + Math.round(Number(mo.properties[1].getValue()) / srcFill(clip, seqInfo(seq)) * 1000) / 10); } catch (eS) {} }
+        if (mo) { out.push('"sc":' + Math.round(srcScPct(clip, seqInfo(seq)) * 10) / 10); out.push('"rot":' + Math.round(srcRot(clip) * 10) / 10); }
+        if (kd.vr !== undefined) out.push('"var":"' + kd.vr + '"');
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
         var tn = srcComp(clip, /Tint/);
         if (tn) { try { var cv = tn.properties[1].getColorValue(); out.push('"tint":[' + cv[1] + "," + cv[2] + "," + cv[3] + "]"); } catch (eT) {} }
@@ -2079,11 +2089,22 @@ var T0202 = (function () {
         for (i = 0; i < list.length; i++) {
             var k = list[i];
             if (o.what === "op") { var op = srcComp(k, /Opacity/); if (op) op.properties[0].setValue(Number(v), 1); }
-            else if (o.what === "sc") { var mo = srcComp(k, /Motion/); if (mo) mo.properties[1].setValue(Number(v) * srcFill(k, seqInfo(seq)) / 100, 1); }
+            else if (o.what === "sc") { var mo = srcComp(k, /Motion/), inf = seqInfo(seq); if (mo) mo.properties[1].setValue(Number(v) * srcFill(k, inf) * srcCover(srcRot(k), inf) / 100, 1); }
+            else if (o.what === "rot") { var mo2 = srcComp(k, /Motion/), inf2 = seqInfo(seq); if (mo2) { var pc = srcScPct(k, inf2); mo2.properties[4].setValue(Number(v), 1); mo2.properties[1].setValue(pc * srcFill(k, inf2) * srcCover(Number(v), inf2) / 100, 1); } }
             else if (o.what === "tint") { var tn = srcComp(k, /Tint/); if (tn) tn.properties[1].setColorValue(255, v[0], v[1], v[2], 1); }
             else if (o.what === "nz") srcNoiseSet(k, v);
         }
         if (o.what === "sp") return srcSpeed(seq, kd, list, Number(v) / 100);
+        if (o.what === "var") {
+            /* 양: another pre-mixed file (0202src_<kind>-x2.mp4 …), tiled over the same span with the same look and speed */
+            var af = new File(decodeURIComponent(v)); if (!af.exists) return "ERR|file";
+            var bin = srcBin(), it2 = null, b2;
+            for (b2 = bin.children.numItems - 1; b2 >= 0 && !it2; b2--) { try { if (new File(bin.children[b2].getMediaPath()).fsName === af.fsName) it2 = bin.children[b2]; } catch (eM) {} }
+            if (!it2) { app.project.importFiles([af.fsName], true, bin, false); for (b2 = bin.children.numItems - 1; b2 >= 0 && !it2; b2--) { try { if (new File(bin.children[b2].getMediaPath()).fsName === af.fsName) it2 = bin.children[b2]; } catch (eM2) {} } }
+            if (!it2) return "ERR|import";
+            var sp0 = 1; try { app.enableQE(); var q0 = srcQe(seq, kd.t, kd.clip); if (q0 && q0.speed) sp0 = Number(q0.speed) || 1; } catch (eQ) {}
+            return srcSpeed(seq, kd, list, sp0, it2);
+        }
         return "OK";
     }
     /* 꿈결: Focus Blur (Premiere 26+) keeps the middle sharp; older versions get a soft Gaussian Blur */
@@ -2120,10 +2141,10 @@ var T0202 = (function () {
         return "OK|gauss";
     }
     /* speed: QE speed on every loop, then lay them end to end again over the same span */
-    function srcSpeed(seq, kd, list, sp) {
+    function srcSpeed(seq, kd, list, sp, newItem) {
         if (!(sp > 0.05)) return "ERR|sp";
         app.enableQE();
-        var st = Infinity, en = 0, i, tr = seq.videoTracks[kd.t], info = seqInfo(seq), item = kd.clip.projectItem;
+        var st = Infinity, en = 0, i, tr = seq.videoTracks[kd.t], info = seqInfo(seq), item = newItem || kd.clip.projectItem;
         for (i = 0; i < list.length; i++) { st = Math.min(st, Number(list[i].start.ticks)); en = Math.max(en, Number(list[i].end.ticks)); }
         var keep = srcKeep(kd.clip);
         for (i = list.length - 1; i >= 0; i--) { try { list[i].remove(false, false); } catch (eR) {} }
@@ -2149,14 +2170,14 @@ var T0202 = (function () {
     function srcKeep(clip) {
         var o = {}, op = srcComp(clip, /Opacity/), mo = srcComp(clip, /Motion/), tn = srcComp(clip, /Tint/);
         if (op) { o.op = srcVal(op.properties[0]); o.bl = srcVal(op.properties[1]); }
-        if (mo) o.sc = srcVal(mo.properties[1]);
+        if (mo) { o.sc = srcVal(mo.properties[1]); o.rot = srcVal(mo.properties[4]); }
         if (tn) try { var cv = tn.properties[1].getColorValue(); o.tint = [cv[1], cv[2], cv[3]]; } catch (e) {}
         return o;
     }
     function srcRestore(k, o) {
         var op = srcComp(k, /Opacity/), mo = srcComp(k, /Motion/);
         if (op && o.op !== undefined) { try { op.properties[0].setValue(o.op, 1); op.properties[1].setValue(o.bl, 1); } catch (e) {} }
-        if (mo && o.sc !== undefined) try { mo.properties[1].setValue(o.sc, 1); } catch (e2) {}
+        if (mo && o.sc !== undefined) try { mo.properties[1].setValue(o.sc, 1); if (o.rot) mo.properties[4].setValue(o.rot, 1); } catch (e2) {}
         if (o.tint) {
             try {
                 var seq = app.project.activeSequence, info = seqInfo(seq), ref = null;
