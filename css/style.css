@@ -917,7 +917,7 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .fam:hover .newTag { display:none; }
 
 /* source tab v2 (2026-12-25): Premiere-native look inside (gray panel, thin bars, blue values) */
-.src2 { margin:-10px -10px -10px; min-height:calc(100% + 20px); background:#1e1e1e; color:#c8c8c8; padding-bottom:14px; }
+.src2 { margin:-10px -10px -10px; min-height:calc(100% + 20px); background:var(--bg); color:#c8c8c8; padding-bottom:14px; }
 .src2 * { word-break:keep-all; }
 .src2 .it { display:flex; margin:10px 12px 4px; background:#141414; border:1px solid #333; border-radius:3px; padding:2px; gap:2px; }
 .src2 .it button { flex:1; text-align:center; padding:6px 0; color:#9a9a9a; font-size:12px; border-radius:2px; }
@@ -944,7 +944,7 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .src2 .r .l { width:70px; flex:none; color:#bdbdbd; }
 .src2 .sl { flex:1; height:20px; display:flex; align-items:center; cursor:pointer; }
 .src2 .sl .tr { flex:1; height:2px; background:#4a4a4a; position:relative; }
-.src2 .sl .tr i { position:absolute; top:-6px; width:13px; height:13px; border-radius:50%; border:1.5px solid #cfcfcf; background:#1e1e1e; margin-left:-6.5px; box-sizing:border-box; }
+.src2 .sl .tr i { position:absolute; top:-6px; width:13px; height:13px; border-radius:50%; border:1.5px solid #cfcfcf; background:var(--bg); margin-left:-6.5px; box-sizing:border-box; }
 .src2 .sl:hover .tr i { border-color:#fff; }
 .src2 .val { color:#4b9cff; width:40px; text-align:right; font-variant-numeric:tabular-nums; cursor:ew-resize; }
 .src2 select.dd { flex:1; min-width:0; background:#000; border:1px solid #3a3a3a; border-radius:3px; padding:5px 8px; color:#ddd; font:inherit; -webkit-appearance:none; appearance:none;
