@@ -1957,9 +1957,25 @@ var T0202 = (function () {
         for (var i = 0; i < clip.components.numItems; i++) {
             var mn = clip.components[i].matchName;
             if (/Noise/i.test(mn)) k = "noise";
+            if (/Gaussian/i.test(mn) && srcIsScreen(clip)) { k = "soft"; break; }
             if (/Gaussian|Focus_Blur/i.test(mn)) { k = "dreamy"; break; }
         }
         return { k: k, path: "" };
+    }
+    /* 뽀샤시 = adjustment layer with Gaussian Blur in Screen mode (soft bloom) */
+    function srcIsScreen(clip) {
+        var op = srcComp(clip, /Opacity/);
+        try { return op && Number(op.properties[1].getValue()) === 22; } catch (e) { return false; }
+    }
+    function srcSoftK(clip) {
+        var h = 1080; try { h = Number(app.project.activeSequence.frameSizeVertical) || 1080; } catch (e) {}
+        var w = 1920; try { w = Number(app.project.activeSequence.frameSizeHorizontal) || 1920; } catch (e2) {}
+        return Math.min(w, h) / 1080 * 1.5;
+    }
+    function srcSoftSet(clip, v) {
+        var p = srcBlurP(clip); if (!p) return "ERR|nofx";
+        try { p.setValue(Math.round(Number(v) * srcSoftK(clip) * 10) / 10, 1); } catch (e) { return "ERR|" + e; }
+        return "OK";
     }
     function srcComp(clip, re) {
         for (var i = 0; i < clip.components.numItems; i++) if (re.test(clip.components[i].matchName)) return clip.components[i];
@@ -2044,6 +2060,7 @@ var T0202 = (function () {
         if (mo) { out.push('"sc":' + Math.round(srcScPct(clip, seqInfo(seq)) * 10) / 10); out.push('"rot":' + Math.round(srcRot(clip) * 10) / 10); }
         if (kd.vr !== undefined) out.push('"var":"' + kd.vr + '"');
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
+        if (kd.k === "soft") { var gb1 = srcBlurP(clip); if (gb1) { try { out.push('"blur":' + Math.round(Number(gb1.getValue()) / srcSoftK(clip) * 10) / 10); } catch (eS) {} } }
         var tn = srcComp(clip, /Tint/);
         if (tn) { try { var cv = tn.properties[1].getColorValue(); out.push('"tint":[' + cv[1] + "," + cv[2] + "," + cv[3] + "]"); } catch (eT) {} }
         var nz = srcNoiseP(clip);
@@ -2076,6 +2093,7 @@ var T0202 = (function () {
         var kd = srcPick(seq);
         if (!kd) return "ERR|nosel";
         var v = o.v, i, list;
+        if (o.what === "blur" && kd.k === "soft") return srcSoftSet(kd.clip, v);
         if ((o.what === "blur" || o.what === "focus") && kd.k === "dreamy") return srcDreamSet(kd.clip, o.what, Number(v));
         if (o.what === "gop" || o.what === "gpath" || o.what === "blur" || o.what === "focus") {
             var pr = (kd.k === "glow" || kd.k === "dreamy") ? srcPair(seq, kd) : null;
@@ -2136,6 +2154,14 @@ var T0202 = (function () {
         if (!kd) return "ERR|nosel";
         var clip = kd.clip;
         if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
+        if (o.k === "soft") {
+            var sg = srcComp(clip, /Gaussian/); if (!sg) return "ERR|nofx";
+            try { if (!/Impact/.test(sg.matchName)) sg.properties[2].setValue(true, 1); } catch (eE) {}
+            srcSoftSet(clip, o.v);
+            var sop = srcComp(clip, /Opacity/);
+            if (sop) { try { sop.properties[0].setValue(50, 1); sop.properties[1].setValue(22, 1); } catch (eO) {} }
+            return "OK|soft";
+        }
         var fb = srcComp(clip, /Focus_Blur/);
         if (fb) {
             try { fb.properties[2].setValue(Number(o.v), 1); fb.properties[11].setValue(60, 1); fb.properties[13].setValue(0, 1); } catch (e) {}
