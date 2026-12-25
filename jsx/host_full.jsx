@@ -2198,7 +2198,7 @@ var T0202 = (function () {
             last = k;
             var e2 = Number(k.end.ticks);
             if (!(e2 > pos)) break;
-            if (!o.loop) { pos = rg.en; break; }
+            if (!o.loop || /\.(jpe?g|png|gif|tiff?|psd)$/i.test(f.name)) { pos = rg.en; break; }   /* a still is one clip stretched to the range, never tiled */
             pos = e2;
         }
         if (!last) return "ERR|place";
