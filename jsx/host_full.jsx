@@ -1632,6 +1632,7 @@ var T0202 = (function () {
             var se = Number(seq.end); if (!(se > 0)) { try { se = Number(seq.end.ticks); } catch (eW) {} }
             return { st: 0, en: Math.max(se, info.tpf * Math.round(info.fps * 3)), ref: -1, sel: sel };
         }
+        if (!sel.length && (o.where === "aboveTop" || o.aboveT)) return srcRange(seq, info, { whole: 1 });
         if (sel.length && !o.playhead) {
             st = Infinity; en = 0;
             for (var i = 0; i < sel.length; i++) { st = Math.min(st, Number(sel[i].clip.start.ticks)); en = Math.max(en, Number(sel[i].clip.end.ticks)); ref = Math.max(ref, sel[i].t); }
@@ -1649,6 +1650,12 @@ var T0202 = (function () {
             try { app.enableQE(); qe.project.getActiveSequence().addTracks(1, n, 0); } catch (eT) {}
             if (seq.videoTracks.numTracks > n) return { t: seq.videoTracks.numTracks - 1, below: false, added: true };
             return null;
+        }
+        if (where === "aboveTop") {
+            /* right above the selection if that track is free there, otherwise on top (a new track when the top one is taken) */
+            var up = rg.ref >= 0 ? rg.ref + 1 : 1;
+            if (up < n && trackFree(seq.videoTracks[up], rg.st, rg.en)) return { t: up, below: false };
+            return pickTrack(seq, rg, "top");
         }
         var wantBelow = where === "below" || where === "belowOnly";
         if (wantBelow && rg.ref > 0) for (i = rg.ref - 1; i >= 1; i--) if (trackFree(seq.videoTracks[i], rg.st, rg.en)) return { t: i, below: true };
@@ -2257,7 +2264,7 @@ var T0202 = (function () {
         if (!item) return "ERR|noadj";
         var rg = srcRange(seq, info, o);
         if (o.whole) { for (var s0 = 0; s0 < rg.sel.length; s0++) { try { rg.sel[s0].clip.setSelected(false, true); } catch (eD) {} } rg.sel = []; }
-        var tk = pickTrack(seq, rg, "above");
+        var tk = pickTrack(seq, rg, o.where || "above");
         if (!tk) return "ERR|notrack";
         var clip = placeItem(seq, info, item, rg, tk);
         if (!clip) return "ERR|place";
