@@ -568,6 +568,51 @@ var T0202 = (function () {
         }
         return "OK|" + clips + "|" + removed;
     }
+    /* node ids of the selected video clips (the panel remembers which preset went on which clip) */
+    function selIds() {
+        var seq = app.project.activeSequence;
+        if (!seq) return "[]";
+        var sel = selectedClips(seq), o = [];
+        for (var i = 0; i < sel.length; i++) o.push('"' + sel[i].clip.nodeId + '"');
+        return "[" + o.join(",") + "]";
+    }
+    /* effects on the first selected clip, for the panel's effect settings (Opacity / Motion left out) */
+    function fxSel() {
+        var seq = app.project.activeSequence;
+        if (!seq) return "{}";
+        var sel = selectedClips(seq);
+        if (!sel.length) return "{}";
+        var clip = sel[0].clip, out = [];
+        for (var i = 0; i < clip.components.numItems; i++) {
+            var c = clip.components[i], mn = String(c.matchName);
+            if (/ADBE Opacity|ADBE Motion|ADBE Time Remapping/i.test(mn)) continue;
+            var ps = [];
+            for (var j = 0; j < c.properties.numItems; j++) {
+                var p = c.properties[j], nm = String(p.displayName || "");
+                if (!nm || nm.charAt(0) === "_" || /Error occurred/i.test(nm)) continue;
+                var v; try { v = p.getValue(); } catch (e) { continue; }
+                var kf = false; try { kf = p.isTimeVarying(); } catch (eK) {}
+                if (typeof v === "boolean") ps.push('{"j":' + j + ',"n":' + q(nm) + ',"b":' + (v ? 1 : 0) + "}");
+                else if (typeof v === "number" && isFinite(v)) ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + v + (kf ? ',"kf":1' : "") + "}");
+            }
+            if (ps.length) out.push('{"i":' + i + ',"n":' + q(String(c.displayName)) + ',"p":[' + ps.join(",") + "]}");
+        }
+        return '{"id":' + q(clip.nodeId) + ',"t":' + (sel[0].t + 1) + ',"name":' + q(String(clip.name)) + ',"fx":[' + out.join(",") + "]}";
+    }
+    function fxSet(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var sel = selectedClips(seq);
+        if (!sel.length || sel[0].clip.nodeId !== o.id) return "ERR|nosel";
+        var c = sel[0].clip.components[o.i]; if (!c) return "ERR|nofx";
+        var p = c.properties[o.j]; if (!p) return "ERR|noprop";
+        try {
+            var v = o.b !== undefined ? !!o.b : Number(o.v);
+            if (p.isTimeVarying()) return "ERR|kf";
+            p.setValue(v, 1);
+        } catch (e) { return "ERR|" + e; }
+        return "OK";
+    }
     function selCount() {
         var seq = app.project.activeSequence;
         if (!seq) return "OK|0";
@@ -2324,6 +2369,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"),  applyPreset: safe(applyPreset, "applyPreset"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();

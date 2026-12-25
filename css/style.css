@@ -965,3 +965,27 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .src2 .eyed:hover { color:#fff; }
 .src2 .sec { padding:12px 12px 2px; margin-top:8px; border-top:1px solid #2e2e2e; color:#ddd; }
 .src2 .r select[data-len] { flex:1; }
+/* preset settings for the selected clip (admin, 2026-12-26) */
+.pedit { position: sticky; bottom: -10px; margin: 10px -10px -10px; padding: 10px 12px 12px; background: var(--bg); border-top: 1px solid #2e2e2e; color: #c8c8c8; word-break: keep-all; z-index: 3; }
+.pedit.hidden { display: none; }
+.pedit.busy { opacity: .55; pointer-events: none; }
+.pedit .pe-hd { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: #ddd; }
+.pedit .pe-hd b { font-weight: 500; font-size: 12.5px; }
+.pedit .pe-tag { margin-left: auto; color: #8a8a8a; font-size: 11px; background: #2b2b2b; border: 1px solid #3a3a3a; border-radius: 3px; padding: 1px 6px; white-space: nowrap; }
+.pedit .pe-r { display: flex; align-items: center; gap: 10px; padding: 4px 0 4px 24px; }
+.pedit .pe-l { width: 46px; flex: none; color: #bdbdbd; }
+.pedit .pe-seg { flex: 1; display: flex; background: #141414; border: 1px solid #333; border-radius: 3px; padding: 2px; gap: 2px; }
+.pedit .pe-seg button { flex: 1; padding: 4px 0; color: #9a9a9a; font-size: 12px; border-radius: 2px; text-align: center; }
+.pedit .pe-seg button.on { background: #3d3d3d; color: #fff; }
+.pedit .fe-n { margin: 8px 0 2px; color: #ddd; font-size: 12px; }
+.pedit .fe-l { width: 96px; flex: none; color: #bdbdbd; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pedit .fe-sl { flex: 1; height: 20px; display: flex; align-items: center; cursor: pointer; }
+.pedit .fe-sl .tr { flex: 1; height: 2px; background: #4a4a4a; position: relative; }
+.pedit .fe-sl .tr i { position: absolute; top: -6px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #cfcfcf; background: var(--bg); margin-left: -6.5px; box-sizing: border-box; }
+.pedit .fe-v { color: #4b9cff; width: 46px; text-align: right; font-variant-numeric: tabular-nums; cursor: ew-resize; font-size: 11.5px; }
+.pedit .pe-r.kf .fe-sl, .pedit .pe-r.kf .fe-v { opacity: .4; cursor: default; }
+.pedit .fe-sw { width: 26px; height: 14px; border-radius: 7px; background: #3a3a3a; position: relative; flex: none; }
+.pedit .fe-sw i { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #9a9a9a; transition: left .12s; }
+.pedit .fe-sw.on { background: #2d8ceb; }
+.pedit .fe-sw.on i { left: 14px; background: #fff; }
+.fxedit { max-height: 55vh; overflow-y: auto; }
