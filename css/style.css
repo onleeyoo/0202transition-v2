@@ -917,7 +917,7 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 .fam:hover .newTag { display:none; }
 
 /* source tab v2 (2026-12-25): Premiere-native look inside (gray panel, thin bars, blue values) */
-.src2 { margin:-10px -12px -12px; min-height:calc(100% + 22px); background:#1e1e1e; color:#c8c8c8; padding-bottom:14px; }
+.src2 { margin:-10px -10px -10px; min-height:calc(100% + 20px); background:#1e1e1e; color:#c8c8c8; padding-bottom:14px; }
 .src2 * { word-break:keep-all; }
 .src2 .it { display:flex; margin:10px 12px 4px; background:#141414; border:1px solid #333; border-radius:3px; padding:2px; gap:2px; }
 .src2 .it button { flex:1; text-align:center; padding:6px 0; color:#9a9a9a; font-size:12px; border-radius:2px; }
