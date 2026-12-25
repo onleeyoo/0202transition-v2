@@ -1965,6 +1965,9 @@ var T0202 = (function () {
         var c = srcComp(clip, /Noise/); if (!c) return null;
         return c.properties[/_Noise_FX/.test(c.matchName) ? 2 : 0];
     }
+    /* the old Noise (before 26) is far stronger than the new one at the same number: the panel's 양 follows the new one */
+    function srcNoiseK(clip) { var c = srcComp(clip, /Noise/); return c && /_Noise_FX/.test(c.matchName) ? 1 : 0.25; }
+    function srcNoiseSet(clip, v) { var nz = srcNoiseP(clip); if (!nz) return false; nz.setValue(Math.min(100, Number(v) * srcNoiseK(clip)), 1); return true; }
     function srcVal(p) { try { var v = p.getValue(); return typeof v === "number" ? Math.round(v * 10) / 10 : v; } catch (e) { return ""; } }
     /* the selected 0202 clip; loops (same media on the same track) come along */
     function srcPick(seq) {
@@ -2002,6 +2005,18 @@ var T0202 = (function () {
         return null;
     }
     function q(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+    /* scale that makes the media cover the whole frame (a 1080p source on a 4K or 9:16 sequence); the panel's 크기 is a % of this */
+    function srcFill(k, info) {
+        try {
+            var m = k.projectItem.getProjectMetadata().match(/VideoInfo>\s*(\d+)\s*x\s*(\d+)/);
+            if (m && +m[1] && +m[2]) return Math.max(info.w / +m[1], info.h / +m[2]) * 100;
+        } catch (e) {}
+        return 100;
+    }
+    function srcFit(k, info) {
+        var f = srcFill(k, info); if (Math.abs(f - 100) < 0.5) return;
+        var mo = srcComp(k, /Motion/); if (mo) try { mo.properties[1].setValue(f, 1); } catch (e) {}
+    }
     function srcSel() {
         var seq = app.project.activeSequence;
         if (!seq) return "{}";
@@ -2010,12 +2025,12 @@ var T0202 = (function () {
         var clip = kd.clip, out = ['"k":' + q(kd.k), '"t":' + (kd.t + 1), '"id":' + q(clip.nodeId), '"path":' + q(kd.path)];
         var op = srcComp(clip, /Opacity/), mo = srcComp(clip, /Motion/);
         if (op) { out.push('"op":' + srcVal(op.properties[0])); out.push('"bl":' + srcVal(op.properties[1])); }
-        if (mo) out.push('"sc":' + srcVal(mo.properties[1]));
+        if (mo) { try { out.push('"sc":' + Math.round(Number(mo.properties[1].getValue()) / srcFill(clip, seqInfo(seq)) * 1000) / 10); } catch (eS) {} }
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
         var tn = srcComp(clip, /Tint/);
         if (tn) { try { var cv = tn.properties[1].getColorValue(); out.push('"tint":[' + cv[1] + "," + cv[2] + "," + cv[3] + "]"); } catch (eT) {} }
         var nz = srcNoiseP(clip);
-        if (nz) out.push('"nz":' + srcVal(nz));
+        if (nz) { try { out.push('"nz":' + Math.round(Number(nz.getValue()) / srcNoiseK(clip) * 10) / 10); } catch (eN) {} }
         var pr = (kd.k === "glow" || kd.k === "dreamy") ? srcPair(seq, kd) : null;
         var adj = kd.k === "dreamy" ? clip : pr ? pr.clip : null, glow = kd.k === "glow" ? clip : pr ? pr.clip : null;
         if (adj && kd.k === "glow") { var gb = srcBlurP(adj); if (gb) out.push('"blur":' + srcVal(gb)); }
@@ -2064,9 +2079,9 @@ var T0202 = (function () {
         for (i = 0; i < list.length; i++) {
             var k = list[i];
             if (o.what === "op") { var op = srcComp(k, /Opacity/); if (op) op.properties[0].setValue(Number(v), 1); }
-            else if (o.what === "sc") { var mo = srcComp(k, /Motion/); if (mo) mo.properties[1].setValue(Number(v), 1); }
+            else if (o.what === "sc") { var mo = srcComp(k, /Motion/); if (mo) mo.properties[1].setValue(Number(v) * srcFill(k, seqInfo(seq)) / 100, 1); }
             else if (o.what === "tint") { var tn = srcComp(k, /Tint/); if (tn) tn.properties[1].setColorValue(255, v[0], v[1], v[2], 1); }
-            else if (o.what === "nz") { var nz = srcNoiseP(k); if (nz) nz.setValue(Number(v), 1); }
+            else if (o.what === "nz") srcNoiseSet(k, v);
         }
         if (o.what === "sp") return srcSpeed(seq, kd, list, Number(v) / 100);
         return "OK";
@@ -2091,7 +2106,7 @@ var T0202 = (function () {
         var kd = srcPick(seq);
         if (!kd) return "ERR|nosel";
         var clip = kd.clip;
-        if (o.k === "noise") { var nz = srcNoiseP(clip); if (!nz) return "ERR|nofx"; nz.setValue(Number(o.v), 1); return "OK"; }
+        if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
         var fb = srcComp(clip, /Focus_Blur/);
         if (fb) {
             try { fb.properties[2].setValue(Number(o.v), 1); fb.properties[11].setValue(60, 1); fb.properties[13].setValue(0, 1); } catch (e) {}
@@ -2176,6 +2191,7 @@ var T0202 = (function () {
             var k = null;
             for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - pos) < info.tpf / 2) k = tr.clips[c];
             if (!k) break;
+            srcFit(k, info);
             if (o.blend) srcBlend(k, o.blend);
             if (o.op !== undefined && o.op !== null) { var op = srcComp(k, /Opacity/); if (op) try { op.properties[0].setValue(Number(o.op), 1); } catch (eO) {} }
             if (!first) first = k;
@@ -2222,6 +2238,7 @@ var T0202 = (function () {
         if (!tk) return "ERR|notrack";
         var clip = placeItem(seq, info, item, rg, tk);
         if (!clip) return "ERR|place";
+        srcFit(clip, info);
         return "OK|" + (tk.t + 1) + "|" + (tk.added ? 1 : 0) + "|" + clip.nodeId + "|" + rg.st + "|" + rg.en;
     }
     function srcSelect(o) {
