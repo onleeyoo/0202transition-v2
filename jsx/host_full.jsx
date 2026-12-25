@@ -1651,6 +1651,10 @@ var T0202 = (function () {
             if (seq.videoTracks.numTracks > n) return { t: seq.videoTracks.numTracks - 1, below: false, added: true };
             return null;
         }
+        if (where === "lowFree") {
+            for (i = 1; i < n; i++) if (trackFree(seq.videoTracks[i], rg.st, rg.en)) return { t: i, below: false };
+            return pickTrack(seq, rg, "top");
+        }
         if (where === "aboveTop") {
             /* right above the selection if that track is free there, otherwise on top (a new track when the top one is taken) */
             var up = rg.ref >= 0 ? rg.ref + 1 : 1;
@@ -1957,8 +1961,8 @@ var T0202 = (function () {
         for (var i = 0; i < clip.components.numItems; i++) {
             var mn = clip.components[i].matchName;
             if (/Noise/i.test(mn)) k = "noise";
-            if (/Gaussian/i.test(mn) && srcIsScreen(clip)) { k = "soft"; break; }
-            if (/Gaussian|Focus_Blur/i.test(mn)) { k = "dreamy"; break; }
+            if (/Gaussian|Impact_Blur_FX/i.test(mn) && srcIsScreen(clip)) { k = "soft"; break; }
+            if (/Gaussian|Impact_Blur_FX|Focus_Blur/i.test(mn)) { k = "dreamy"; break; }
         }
         return { k: k, path: "" };
     }
@@ -1968,9 +1972,11 @@ var T0202 = (function () {
         try { return op && Number(op.properties[1].getValue()) === 22; } catch (e) { return false; }
     }
     function srcSoftK(clip) {
-        var h = 1080; try { h = Number(app.project.activeSequence.frameSizeVertical) || 1080; } catch (e) {}
-        var w = 1920; try { w = Number(app.project.activeSequence.frameSizeHorizontal) || 1920; } catch (e2) {}
-        return Math.min(w, h) / 1080 * 1.5;
+        /* Premiere 26+ Gaussian Blur (AE.Impact_Blur_FX) is resolution-independent; the legacy one is in pixels */
+        var c = srcComp(clip, /Gaussian|Impact_Blur_FX/);
+        if (c && /Impact/.test(c.matchName)) return 1;
+        var h = 1080; try { var sq = app.project.activeSequence; h = Math.min(Number(sq.frameSizeVertical), Number(sq.frameSizeHorizontal)) || 1080; } catch (e) {}
+        return h / 1080 * 1.5;
     }
     function srcSoftSet(clip, v) {
         var p = srcBlurP(clip); if (!p) return "ERR|nofx";
@@ -1984,7 +1990,7 @@ var T0202 = (function () {
     /* blur / noise amount: Premiere 26+ effects (AE.Impact_*, AE.ADBE_Noise_FX) keep the value at index 2 */
     function srcBlurP(clip) {
         var c = srcComp(clip, /Focus_Blur/); if (c) return c.properties[2];
-        c = srcComp(clip, /Gaussian/); return c ? c.properties[/Impact/.test(c.matchName) ? 3 : 0] : null;
+        c = srcComp(clip, /Gaussian|Impact_Blur_FX/); return c ? c.properties[/Impact/.test(c.matchName) ? 3 : 0] : null;
     }
     function srcNoiseP(clip) {
         var c = srcComp(clip, /Noise/); if (!c) return null;
@@ -2155,11 +2161,11 @@ var T0202 = (function () {
         var clip = kd.clip;
         if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
         if (o.k === "soft") {
-            var sg = srcComp(clip, /Gaussian/); if (!sg) return "ERR|nofx";
+            var sg = srcComp(clip, /Gaussian|Impact_Blur_FX/); if (!sg) return "ERR|nofx";
             try { if (!/Impact/.test(sg.matchName)) sg.properties[2].setValue(true, 1); } catch (eE) {}
             srcSoftSet(clip, o.v);
             var sop = srcComp(clip, /Opacity/);
-            if (sop) { try { sop.properties[0].setValue(50, 1); sop.properties[1].setValue(22, 1); } catch (eO) {} }
+            if (sop) { try { sop.properties[0].setValue(70, 1); sop.properties[1].setValue(22, 1); } catch (eO) {} }
             return "OK|soft";
         }
         var fb = srcComp(clip, /Focus_Blur/);
