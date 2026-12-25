@@ -2102,6 +2102,7 @@ var T0202 = (function () {
             for (b2 = bin.children.numItems - 1; b2 >= 0 && !it2; b2--) { try { if (new File(bin.children[b2].getMediaPath()).fsName === af.fsName) it2 = bin.children[b2]; } catch (eM) {} }
             if (!it2) { app.project.importFiles([af.fsName], true, bin, false); for (b2 = bin.children.numItems - 1; b2 >= 0 && !it2; b2--) { try { if (new File(bin.children[b2].getMediaPath()).fsName === af.fsName) it2 = bin.children[b2]; } catch (eM2) {} } }
             if (!it2) return "ERR|import";
+            try { if (it2.isOffline()) it2.changeMediaPath(af.fsName, true); } catch (eOf) {}
             var sp0 = 1; try { app.enableQE(); var q0 = srcQe(seq, kd.t, kd.clip); if (q0 && q0.speed) sp0 = Number(q0.speed) || 1; } catch (eQ) {}
             return srcSpeed(seq, kd, list, sp0, it2);
         }
@@ -2205,6 +2206,7 @@ var T0202 = (function () {
             for (b = bin.children.numItems - 1; b >= 0 && !item; b--) { try { if (new File(bin.children[b].getMediaPath()).fsName === f.fsName) item = bin.children[b]; } catch (eM2) {} }
         }
         if (!item) return "ERR|import";
+        try { if (item.isOffline()) item.changeMediaPath(f.fsName, true); } catch (eOf) {}   /* the file was deleted and fetched again */
         var tr = seq.videoTracks[tk.t], pos = rg.st, first = null, last = null, guard = 0;
         while (pos < rg.en - info.tpf / 2 && guard++ < 60) {
             var tm = new Time(); tm.ticks = String(pos);
