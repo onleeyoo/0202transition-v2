@@ -62,6 +62,7 @@ var T0202 = (function () {
         "Posterize Time": ["Posterize Time", "\uC2DC\uAC04 \uD3EC\uC2A4\uD130\uD654"],
         "Wave Warp": ["Wave Warp", "\uBB3C\uACB0 \uBE44\uD2C0\uAE30"],
         "Tint": ["Tint", "\uC0C9\uC870"],
+        "Noise": ["Noise", "\uB178\uC774\uC988"],
         "Brightness & Contrast": ["Brightness & Contrast", "\uBC1D\uAE30 \uBC0F \uB300\uBE44"],
         "ProcAmp": ["ProcAmp", "\uBE44\uB514\uC624 \uD504\uB85C\uC138\uC2A4 \uC570\uD504"],
         "Basic 3D": ["Basic 3D", "\uAE30\uBCF8 3D"],
@@ -80,7 +81,8 @@ var T0202 = (function () {
         "Wave Warp": { "Wave Type": 0, "Wave Height": 1, "Wave Width": 2, "Direction": 3, "Wave Speed": 4, "Pinning": 5, "Phase": 6 },
         "Tint": { "Map Black To": 0, "Map White To": 1, "Amount to Tint": 2 },
         "Brightness & Contrast": { "Brightness": 0, "Contrast": 1 },
-        "Gaussian Blur": { "Blurriness": 0 },
+        "Gaussian Blur": { "Blurriness": 0, "Blur Dimensions": 1, "Repeat Edge Pixels": 2 },
+        "Noise": { "Amount of Noise": 0, "Noise Type": 1, "Clipping": 2 },
         "ProcAmp": { "Brightness": 0, "Contrast": 1, "Hue": 2, "Saturation": 3 },
         "Basic 3D": { "Swivel": 0, "Tilt": 1, "Distance to Image": 2 },
         "Crop": { "Left": 0, "Top": 1, "Right": 2, "Bottom": 3, "Zoom": 4, "Edge Feather": 5 },
@@ -1927,6 +1929,322 @@ var T0202 = (function () {
             catch (e) { lastErr = name + " L" + e.line + " " + e.message; return "ERR|ex|" + name + " L" + e.line + " " + e.message; }
         };
     }
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), applyPreset: safe(applyPreset, "applyPreset"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+
+    /* ---------- source tab v2 (2026-12-25, admin): insert a layer, then edit the selected one ----------
+       file names say what a clip is: generated PNG "0202_<kind>_<ts>.png", library media "0202src_<kind>.<ext>".
+       Adjustment layers are told apart by their effects (Noise = noise, Gaussian Blur = dreamy). */
+    function srcKindOf(clip) {
+        var pi = null, path = "", nm = "";
+        try { pi = clip.projectItem; } catch (e0) {}
+        if (pi) { try { path = pi.getMediaPath() || ""; } catch (e1) {} }
+        nm = path.replace(/^.*[\\\/]/, "");
+        var m = /^0202src_([a-z0-9]+)\./i.exec(nm) || /^0202_([a-z0-9]+)_/i.exec(nm);
+        if (m) return { k: m[1].toLowerCase(), path: path };
+        var adj = false;
+        try { if (pi && typeof pi.isAdjustmentLayer === "function") adj = pi.isAdjustmentLayer(); } catch (e2) {}
+        if (!adj && pi && /^(adjustment layer|\uC870\uC815 \uB808\uC774\uC5B4)/i.test(pi.name)) adj = true;
+        if (!adj) return null;
+        var k = "adj";
+        for (var i = 0; i < clip.components.numItems; i++) {
+            var mn = clip.components[i].matchName;
+            if (/Noise/i.test(mn)) k = "noise";
+            if (/Gaussian|Focus_Blur/i.test(mn)) { k = "dreamy"; break; }
+        }
+        return { k: k, path: "" };
+    }
+    function srcComp(clip, re) {
+        for (var i = 0; i < clip.components.numItems; i++) if (re.test(clip.components[i].matchName)) return clip.components[i];
+        return null;
+    }
+    /* blur / noise amount: Premiere 26+ effects (AE.Impact_*, AE.ADBE_Noise_FX) keep the value at index 2 */
+    function srcBlurP(clip) {
+        var c = srcComp(clip, /Focus_Blur/); if (c) return c.properties[2];
+        c = srcComp(clip, /Gaussian/); return c ? c.properties[/Impact/.test(c.matchName) ? 3 : 0] : null;
+    }
+    function srcNoiseP(clip) {
+        var c = srcComp(clip, /Noise/); if (!c) return null;
+        return c.properties[/_Noise_FX/.test(c.matchName) ? 2 : 0];
+    }
+    function srcVal(p) { try { var v = p.getValue(); return typeof v === "number" ? Math.round(v * 10) / 10 : v; } catch (e) { return ""; } }
+    /* the selected 0202 clip; loops (same media on the same track) come along */
+    function srcPick(seq) {
+        var sel = selectedClips(seq);
+        for (var i = 0; i < sel.length; i++) {
+            var kd = srcKindOf(sel[i].clip);
+            if (kd) { kd.t = sel[i].t; kd.clip = sel[i].clip; return kd; }
+        }
+        return null;
+    }
+    function srcGroup(seq, kd) {
+        var out = [kd.clip], tr = seq.videoTracks[kd.t];
+        if (!kd.path) return out;
+        for (var c = 0; c < tr.clips.numItems; c++) {
+            var k = tr.clips[c];
+            if (k.nodeId === kd.clip.nodeId) continue;
+            var p = ""; try { p = k.projectItem.getMediaPath(); } catch (e) {}
+            if (p === kd.path) out.push(k);
+        }
+        return out;
+    }
+    /* dreamy = adjustment layer (blur + Track Matte) with the glow PNG right above it */
+    function srcPair(seq, kd) {
+        var want = kd.k === "glow" ? "dreamy" : "glow", st = Number(kd.clip.start.ticks);
+        var from = kd.k === "glow" ? kd.t - 1 : kd.t + 1, step = kd.k === "glow" ? -1 : 1;
+        for (var t = from; t >= 0 && t < seq.videoTracks.numTracks; t += step) {
+            var tr = seq.videoTracks[t];
+            for (var c = 0; c < tr.clips.numItems; c++) {
+                var k = tr.clips[c];
+                if (Math.abs(Number(k.start.ticks) - st) > 1000) continue;
+                var kk = srcKindOf(k);
+                if (kk && kk.k === want) { kk.t = t; kk.clip = k; return kk; }
+            }
+        }
+        return null;
+    }
+    function q(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+    function srcSel() {
+        var seq = app.project.activeSequence;
+        if (!seq) return "{}";
+        var kd = srcPick(seq);
+        if (!kd) return "{}";
+        var clip = kd.clip, out = ['"k":' + q(kd.k), '"t":' + (kd.t + 1), '"id":' + q(clip.nodeId), '"path":' + q(kd.path)];
+        var op = srcComp(clip, /Opacity/), mo = srcComp(clip, /Motion/);
+        if (op) { out.push('"op":' + srcVal(op.properties[0])); out.push('"bl":' + srcVal(op.properties[1])); }
+        if (mo) out.push('"sc":' + srcVal(mo.properties[1]));
+        if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
+        var tn = srcComp(clip, /Tint/);
+        if (tn) { try { var cv = tn.properties[1].getColorValue(); out.push('"tint":[' + cv[1] + "," + cv[2] + "," + cv[3] + "]"); } catch (eT) {} }
+        var nz = srcNoiseP(clip);
+        if (nz) out.push('"nz":' + srcVal(nz));
+        var pr = (kd.k === "glow" || kd.k === "dreamy") ? srcPair(seq, kd) : null;
+        var adj = kd.k === "dreamy" ? clip : pr ? pr.clip : null, glow = kd.k === "glow" ? clip : pr ? pr.clip : null;
+        if (adj && kd.k === "glow") { var gb = srcBlurP(adj); if (gb) out.push('"blur":' + srcVal(gb)); }
+        if (glow) { var go = srcComp(glow, /Opacity/); if (go) out.push('"gop":' + srcVal(go.properties[0])); var gp = ""; try { gp = glow.projectItem.getMediaPath(); } catch (eG) {} out.push('"gpath":' + q(gp)); }
+        try { app.enableQE(); var qc = srcQe(seq, kd.t, clip); if (qc) out.push('"sp":' + Math.round(Number(qc.speed) * 100)); } catch (eS) {}
+        return "{" + out.join(",") + "}";
+    }
+    function srcQe(seq, t, clip) {
+        var qt = qe.project.getActiveSequence().getVideoTrackAt(t), st = Number(clip.start.ticks);
+        for (var i = 0; i < qt.numItems; i++) {
+            var it = qt.getItemAt(i);
+            if (!it || it.type === "Empty") continue;
+            var s = -1; try { s = Number(it.start.ticks); } catch (e) {}
+            if (Math.abs(s - st) < 1000) return it;
+        }
+        return null;
+    }
+    function srcBlend(clip, v) {
+        var op = srcComp(clip, /Opacity/);
+        if (op) try { op.properties[1].setValue(Number(v), 1); } catch (e) {}
+    }
+    /* change one value on the selected 0202 clip (and its loops) */
+    function srcSet(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var kd = srcPick(seq);
+        if (!kd) return "ERR|nosel";
+        var v = o.v, i, list;
+        if ((o.what === "blur" || o.what === "focus") && kd.k === "dreamy") return srcDreamSet(kd.clip, o.what, Number(v));
+        if (o.what === "gop" || o.what === "gpath" || o.what === "blur" || o.what === "focus") {
+            var pr = (kd.k === "glow" || kd.k === "dreamy") ? srcPair(seq, kd) : null;
+            var adj = kd.k === "dreamy" ? kd : pr && pr.k === "dreamy" ? pr : null, glow = kd.k === "glow" ? kd : pr && pr.k === "glow" ? pr : null;
+            if (o.what === "blur" || o.what === "focus") { if (!adj) return "ERR|pair"; return srcDreamSet(adj.clip, o.what, Number(v)); }
+            if (!glow) return "ERR|pair";
+            kd = glow; o.what = o.what === "gop" ? "op" : "path";
+        }
+        if (o.what === "path") {
+            var np = decodeURIComponent(v), f = new File(np);
+            if (!f.exists) return "ERR|file";
+            var pi = kd.clip.projectItem;
+            try { pi.changeMediaPath(f.fsName, true); } catch (eP) { return "ERR|swap:" + eP; }
+            try { pi.name = f.name; } catch (eN) {}
+            return "OK";
+        }
+        list = srcGroup(seq, kd);
+        for (i = 0; i < list.length; i++) {
+            var k = list[i];
+            if (o.what === "op") { var op = srcComp(k, /Opacity/); if (op) op.properties[0].setValue(Number(v), 1); }
+            else if (o.what === "sc") { var mo = srcComp(k, /Motion/); if (mo) mo.properties[1].setValue(Number(v), 1); }
+            else if (o.what === "tint") { var tn = srcComp(k, /Tint/); if (tn) tn.properties[1].setColorValue(255, v[0], v[1], v[2], 1); }
+            else if (o.what === "nz") { var nz = srcNoiseP(k); if (nz) nz.setValue(Number(v), 1); }
+        }
+        if (o.what === "sp") return srcSpeed(seq, kd, list, Number(v) / 100);
+        return "OK";
+    }
+    /* 꿈결: Focus Blur (Premiere 26+) keeps the middle sharp; older versions get a soft Gaussian Blur */
+    function srcDreamSet(clip, what, v) {
+        var fb = srcComp(clip, /Focus_Blur/);
+        if (what === "focus") {
+            if (!fb) return "OK";
+            var w = Math.max(10, Math.min(95, 100 - v * 0.7));
+            try { fb.properties[7].setValue(w, 1); fb.properties[8].setValue(w, 1); } catch (e) {}
+            return "OK";
+        }
+        var p = srcBlurP(clip);
+        if (!p) return "ERR|nofx";
+        p.setValue(fb ? v : Math.round(v * 0.4), 1);
+        return "OK";
+    }
+    function srcFxInit(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var kd = srcPick(seq);
+        if (!kd) return "ERR|nosel";
+        var clip = kd.clip;
+        if (o.k === "noise") { var nz = srcNoiseP(clip); if (!nz) return "ERR|nofx"; nz.setValue(Number(o.v), 1); return "OK"; }
+        var fb = srcComp(clip, /Focus_Blur/);
+        if (fb) {
+            try { fb.properties[2].setValue(Number(o.v), 1); fb.properties[11].setValue(60, 1); fb.properties[13].setValue(0, 1); } catch (e) {}
+            srcDreamSet(clip, "focus", 50);
+            return "OK|focus";
+        }
+        var gb = srcComp(clip, /Gaussian/);
+        if (!gb) return "ERR|nofx";
+        var imp = /Impact/.test(gb.matchName);
+        try { gb.properties[imp ? 3 : 0].setValue(Math.round(Number(o.v) * 0.4), 1); if (!imp) gb.properties[2].setValue(true, 1); } catch (e2) {}
+        return "OK|gauss";
+    }
+    /* speed: QE speed on every loop, then lay them end to end again over the same span */
+    function srcSpeed(seq, kd, list, sp) {
+        if (!(sp > 0.05)) return "ERR|sp";
+        app.enableQE();
+        var st = Infinity, en = 0, i, tr = seq.videoTracks[kd.t], info = seqInfo(seq), item = kd.clip.projectItem;
+        for (i = 0; i < list.length; i++) { st = Math.min(st, Number(list[i].start.ticks)); en = Math.max(en, Number(list[i].end.ticks)); }
+        var keep = srcKeep(kd.clip);
+        for (i = list.length - 1; i >= 0; i--) { try { list[i].remove(false, false); } catch (eR) {} }
+        var pos = st, guard = 0, last = null;
+        while (pos < en - info.tpf / 2 && guard++ < 60) {
+            var tm = new Time(); tm.ticks = String(pos);
+            tr.overwriteClip(item, tm);
+            var k = null;
+            for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - pos) < info.tpf / 2) k = tr.clips[c];
+            if (!k) break;
+            if (Math.abs(sp - 1) > 0.001) { try { var qc = srcQe(seq, kd.t, k); if (qc) qc.setSpeed(sp, "", false, false, false); } catch (eQ) {} }
+            for (var c2 = 0; c2 < tr.clips.numItems; c2++) if (Math.abs(Number(tr.clips[c2].start.ticks) - pos) < info.tpf / 2) k = tr.clips[c2];
+            srcRestore(k, keep);
+            last = k;
+            var e2 = Number(k.end.ticks);
+            if (!(e2 > pos)) break;
+            pos = e2;
+        }
+        if (last && Number(last.end.ticks) > en) { try { var te = new Time(); te.ticks = String(en); last.end = te; } catch (eE) {} }
+        if (last) try { last.setSelected(true, true); } catch (eS) {}
+        return "OK|" + guard;
+    }
+    function srcKeep(clip) {
+        var o = {}, op = srcComp(clip, /Opacity/), mo = srcComp(clip, /Motion/), tn = srcComp(clip, /Tint/);
+        if (op) { o.op = srcVal(op.properties[0]); o.bl = srcVal(op.properties[1]); }
+        if (mo) o.sc = srcVal(mo.properties[1]);
+        if (tn) try { var cv = tn.properties[1].getColorValue(); o.tint = [cv[1], cv[2], cv[3]]; } catch (e) {}
+        return o;
+    }
+    function srcRestore(k, o) {
+        var op = srcComp(k, /Opacity/), mo = srcComp(k, /Motion/);
+        if (op && o.op !== undefined) { try { op.properties[0].setValue(o.op, 1); op.properties[1].setValue(o.bl, 1); } catch (e) {} }
+        if (mo && o.sc !== undefined) try { mo.properties[1].setValue(o.sc, 1); } catch (e2) {}
+        if (o.tint) {
+            try {
+                var seq = app.project.activeSequence, info = seqInfo(seq), ref = null;
+                for (var t = 0; t < seq.videoTracks.numTracks && !ref; t++) for (var c = 0; c < seq.videoTracks[t].clips.numItems; c++) if (seq.videoTracks[t].clips[c].nodeId === k.nodeId) { ref = { t: t, c: c }; break; }
+                var tc = ref ? addVideoFxTo(seq, ref, info, qe.project.getActiveSequence(), getVideoFx("Tint")) : null;
+                if (tc) { tc.properties[2].setValue(100, 1); tc.properties[0].setColorValue(255, 0, 0, 0, 1); tc.properties[1].setColorValue(255, o.tint[0], o.tint[1], o.tint[2], 1); }
+            } catch (e3) {}
+        }
+    }
+    /* place library media / PNG; video shorter than the span is laid end to end */
+    function srcPut(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var info = seqInfo(seq), f = new File(decodeURIComponent(o.path));
+        if (!f.exists) return "ERR|file";
+        var rg = srcRange(seq, info, o);
+        if (o.whole) { for (var s0 = 0; s0 < rg.sel.length; s0++) { try { rg.sel[s0].clip.setSelected(false, true); } catch (eD) {} } rg.sel = []; }
+        if (o.aboveT) rg.ref = o.aboveT - 1;
+        var tk = pickTrack(seq, rg, o.where || "above");
+        if (!tk) return "ERR|notrack";
+        var bin = srcBin(), item = null, b;
+        for (b = bin.children.numItems - 1; b >= 0 && !item; b--) { try { if (new File(bin.children[b].getMediaPath()).fsName === f.fsName) item = bin.children[b]; } catch (eM) {} }
+        if (!item) {
+            app.project.importFiles([f.fsName], true, bin, false);
+            for (b = bin.children.numItems - 1; b >= 0 && !item; b--) { try { if (new File(bin.children[b].getMediaPath()).fsName === f.fsName) item = bin.children[b]; } catch (eM2) {} }
+        }
+        if (!item) return "ERR|import";
+        var tr = seq.videoTracks[tk.t], pos = rg.st, first = null, last = null, guard = 0;
+        while (pos < rg.en - info.tpf / 2 && guard++ < 60) {
+            var tm = new Time(); tm.ticks = String(pos);
+            tr.overwriteClip(item, tm);
+            var k = null;
+            for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - pos) < info.tpf / 2) k = tr.clips[c];
+            if (!k) break;
+            if (o.blend) srcBlend(k, o.blend);
+            if (o.op !== undefined && o.op !== null) { var op = srcComp(k, /Opacity/); if (op) try { op.properties[0].setValue(Number(o.op), 1); } catch (eO) {} }
+            if (!first) first = k;
+            last = k;
+            var e2 = Number(k.end.ticks);
+            if (!(e2 > pos)) break;
+            if (!o.loop) { pos = rg.en; break; }
+            pos = e2;
+        }
+        if (!last) return "ERR|place";
+        if (Math.abs(Number(last.end.ticks) - rg.en) > info.tpf / 2) { try { var te = new Time(); te.ticks = String(rg.en); last.end = te; } catch (eE) {} }
+        for (var s = 0; s < rg.sel.length; s++) { try { rg.sel[s].clip.setSelected(false, true); } catch (eS) {} }
+        for (var c3 = 0; c3 < tr.clips.numItems; c3++) { var k3 = tr.clips[c3]; try { k3.setSelected(k3.nodeId === first.nodeId, true); } catch (eS2) {} }
+        return "OK|" + (tk.t + 1) + "|" + (tk.added ? 1 : 0) + "|" + first.nodeId + "|" + rg.st + "|" + rg.en;
+    }
+    /* adjustment layer for noise / dreamy (reuses srcAdjust's search); optional exact span */
+    /* no adjustment layer in the project: import the tiny bundled project (one sequence holding one adjustment layer),
+       keep the layer in the 0202 bin and drop the sequence */
+    function srcImportAdj(seq, path) {
+        var f = new File(path);
+        if (!f.exists) return null;
+        var bin = srcBin(), before = {}, j, s = null;
+        for (j = 0; j < app.project.sequences.numSequences; j++) before[app.project.sequences[j].sequenceID] = 1;
+        try { app.project.importFiles([f.fsName], true, bin, false); } catch (e) { return null; }
+        for (j = 0; j < app.project.sequences.numSequences; j++) { var q2 = app.project.sequences[j]; if (!before[q2.sequenceID]) s = q2; }
+        var item = null;
+        if (s) {
+            try { item = s.videoTracks[0].clips[0].projectItem; } catch (e2) {}
+            try { app.project.deleteSequence(s); } catch (e3) {}
+        }
+        try { if (app.project.activeSequence !== seq) app.project.openSequence(seq.sequenceID); } catch (e4) {}
+        if (item) { try { item.moveBin(bin); } catch (e5) {} }
+        return item || findAdj(app.project.rootItem);
+    }
+    function srcAdj2(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var info = seqInfo(seq), item = findAdj(app.project.rootItem);
+        if (!item && o.adjProj) item = srcImportAdj(seq, decodeURIComponent(o.adjProj));
+        if (!item) return "ERR|noadj";
+        var rg = srcRange(seq, info, o);
+        if (o.whole) { for (var s0 = 0; s0 < rg.sel.length; s0++) { try { rg.sel[s0].clip.setSelected(false, true); } catch (eD) {} } rg.sel = []; }
+        var tk = pickTrack(seq, rg, "above");
+        if (!tk) return "ERR|notrack";
+        var clip = placeItem(seq, info, item, rg, tk);
+        if (!clip) return "ERR|place";
+        return "OK|" + (tk.t + 1) + "|" + (tk.added ? 1 : 0) + "|" + clip.nodeId + "|" + rg.st + "|" + rg.en;
+    }
+    function srcSelect(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        for (var t = 0; t < seq.videoTracks.numTracks; t++) {
+            var tr = seq.videoTracks[t];
+            for (var c = 0; c < tr.clips.numItems; c++) { var k = tr.clips[c]; try { k.setSelected(k.nodeId === o.id, true); } catch (e) {} }
+        }
+        return "OK";
+    }
+    /* dreamy: the adjustment layer's Track Matte points at the glow track above it */
+    function srcMatte(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var kd = srcPick(seq);
+        if (!kd) return "ERR|nosel";
+        var tm = srcComp(kd.clip, /Track Matte/), gb = srcComp(kd.clip, /Gaussian/);
+        if (tm) { try { tm.properties[0].setValue(Number(o.t), 1); } catch (e1) {} try { tm.properties[1].setValue(0, 1); } catch (e2) {} }
+        if (gb) { try { gb.properties[0].setValue(Number(o.blur) || 40, 1); } catch (e3) {} try { gb.properties[2].setValue(true, 1); } catch (e4) {} }
+        return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
+    }
+
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"),  applyPreset: safe(applyPreset, "applyPreset"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();
