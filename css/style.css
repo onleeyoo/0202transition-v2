@@ -1102,3 +1102,26 @@ body.flat .zaBtn { background: transparent; border-color: #333; }
 body.flat .tab.on { border-bottom-color: #4b9cff; color: #fff; }
 body.flat .famBadge { border-radius: 3px; }
 body.flat ::-webkit-scrollbar-thumb { background: #3a3a3a; border-color: #1e1e1e; }
+/* 설정 tool bar (presetedit.js .qbar), 2026-12-26 */
+.qbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 2px; word-break: keep-all; }
+.qchip { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px 0 6px; border: 1px solid #333; border-radius: 3px; cursor: pointer; color: #d6d6d6; font-size: 12px; white-space: nowrap; user-select: none; }
+.qchip:hover { background: #2a2a2a; }
+.qchip .toggle { flex: none; }
+.qbar .qbtn { height: 30px; }
+#presetTop .optGrid:not(:has(.row:not([style*="none"]):not(.hidden))) { display: none; }
+.stickyOpts.folded .qbar, .stickyOpts.folded .peTop { display: none !important; }
+/* denser effect tiles (2026-12-26 jjang: 가로로 길다, 간격 살짝 넓게) */
+body.flat .famList { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; row-gap: 8px; }
+body.flat .famList + .famList { margin-top: 8px; }
+body.flat .fam { height: 52px; padding: 6px 6px 6px 11px; }
+body.flat .fam.dpadCard { height: auto; padding: 8px; }
+body.flat .fname b { font-size: 12.5px; }
+body.flat .vbtn { min-width: 34px; padding: 3px 4px 2px; }
+body.flat .vbtn span { font-size: 10px; }
+body.flat .fam:not(.dpadCard):has(.vars > .vbtn:nth-child(3)) { grid-column: span 2; }
+.qseg { display: inline-flex; align-items: center; height: 28px; padding: 2px; gap: 2px; background: #141414; border: 1px solid #333; border-radius: 3px; box-sizing: border-box; }
+.qseg b { width: 30px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 2px; color: #8a8a8a; cursor: pointer; }
+.qseg b:hover { color: #fff; }
+.qseg b.on { background: #3a3a3a; color: #fff; }
+.qseg b[data-v="playhead"].on { color: #4b9cff; }
+.qseg em { font-style: normal; color: #bdbdbd; font-size: 12px; padding: 0 8px 0 4px; white-space: nowrap; }
