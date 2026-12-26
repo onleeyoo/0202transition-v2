@@ -992,3 +992,16 @@ body.locked main, body.locked #presetTop, body.locked footer { pointer-events:no
 body.noSteps .famBadge { display: none !important; }
 .pedit .fe-k { font-style: normal; color: #8a8a8a; font-size: 9px; }
 .pedit .fe-none { color: #8a8a8a; font-size: 11.5px; padding: 4px 0 2px 24px; }
+/* preset values strip in the 설정 card: fixed height, so the preset list below never moves (2026-12-26) */
+.peTop { margin-top: 6px !important; padding-top: 8px; border-top: 1px solid #2a2a2a; align-items: flex-start !important; }
+.peTop .peName { padding-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: keep-all; }
+.peVals { flex: 1; min-width: 0; height: 52px; display: grid; grid-auto-flow: column; grid-template-rows: 24px 24px; grid-auto-columns: minmax(118px, 1fr); gap: 4px 14px; overflow-x: auto; overflow-y: hidden; }
+.peVals .pv { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.peVals .pv em { font-style: normal; color: #bdbdbd; font-size: 11.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: keep-all; }
+.peVals .fe-v { color: #4b9cff; font-variant-numeric: tabular-nums; cursor: ew-resize; font-size: 11.5px; flex: none; user-select: none; }
+.peVals .pv0 { color: #5a5a5a; line-height: 24px; }
+.peVals .fe-sw { width: 26px; height: 14px; border-radius: 7px; background: #3a3a3a; position: relative; flex: none; }
+.peVals .fe-sw i { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #9a9a9a; }
+.peVals .fe-sw.on { background: #2d8ceb; }
+.peVals .fe-sw.on i { left: 14px; background: #fff; }
+.card.folded .peTop { display: none; }
