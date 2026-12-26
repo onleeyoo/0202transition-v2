@@ -1,7 +1,7 @@
 {
- "v": "2.1.66",
+ "v": "2.1.67",
  "loader": 1,
- "built": "2026-12-26T05:56Z",
+ "built": "2026-12-26T06:00Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -28,9 +28,9 @@
  },
  "len": {
   "js/presets.js": 34508,
-  "js/commavatar.js": 42040,
+  "js/commavatar.js": 42521,
   "js/v2_pre.js": 4778,
-  "js/main.js": 343261,
+  "js/main.js": 344224,
   "js/typer/xml.js": 9449,
   "js/typer/fx.js": 20638,
   "js/typer/pr_cep.js": 12955,
