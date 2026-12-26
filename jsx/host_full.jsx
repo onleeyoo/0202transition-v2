@@ -2111,6 +2111,7 @@ var T0202 = (function () {
         if (pi) { try { path = pi.getMediaPath() || ""; } catch (e1) {} }
         nm = path.replace(/^.*[\\\/]/, "");
         if (pi && !path) { var cmM = /^(?:0202 )?\uCEEC\uB7EC \uB9E4\uD2B8 (#[0-9a-f]{6})$/i.exec(pi.name); if (cmM) return { k: "matte", path: "", cm: cmM[1].toLowerCase() }; }
+        try { if (clip.name === "soft(0202)") return { k: "soft", path: "", dup: 1 }; } catch (eN) {}
         var m = /^0202src_([a-z0-9]+)(?:-([a-z]\d))?\./i.exec(nm);   /* -x2 / -x3 = more snow or rain, -s2 / -s3 = smaller bokeh */
         if (m) return { k: m[1].toLowerCase(), path: path, vr: m[2] ? m[2].toLowerCase() : "" };
         m = /^0202_([a-z0-9]+)_/i.exec(nm);
@@ -2359,7 +2360,7 @@ var T0202 = (function () {
             try { if (!/Impact/.test(sg.matchName)) sg.properties[2].setValue(true, 1); } catch (eE) {}
             srcSoftSet(clip, o.v);
             var sop = srcComp(clip, /Opacity/);
-            if (sop) { try { sop.properties[0].setValue(70, 1); sop.properties[1].setValue(22, 1); } catch (eO) {} }
+            if (sop) { try { sop.properties[0].setValue(o.op !== undefined ? Number(o.op) : 70, 1); sop.properties[1].setValue(22, 1); } catch (eO) {} }
             return "OK|soft";
         }
         var fb = srcComp(clip, /Focus_Blur/);
@@ -2506,6 +2507,43 @@ var T0202 = (function () {
         srcFit(clip, info);
         return "OK|" + (tk.t + 1) + "|" + (tk.added ? 1 : 0) + "|" + clip.nodeId + "|" + rg.st + "|" + rg.en;
     }
+    /* 뽀샤시 2.1.114 (jjang: "복제한 영상레이어에 가우시안에 노출올려서 스크린하고 불투명도 낮춰서"):
+       copy the footage under the playhead onto a free track above it, same span; the panel then adds Gaussian Blur +
+       Brightness and srcFxInit sets Screen + low opacity. The copy's own audio is removed again. */
+    function srcSoftDup(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var info = seqInfo(seq), ph = Number(seq.getPlayerPosition().ticks), src = null, srcT = -1;
+        for (var t = seq.videoTracks.numTracks - 1; t >= 0 && !src; t--) {
+            var tr = seq.videoTracks[t];
+            for (var c = 0; c < tr.clips.numItems; c++) {
+                var k = tr.clips[c];
+                if (Number(k.start.ticks) > ph || Number(k.end.ticks) <= ph) continue;
+                var mp = ""; try { mp = k.projectItem ? k.projectItem.getMediaPath() : ""; } catch (eM) {}
+                if (!mp || srcKindOf(k)) continue;
+                src = k; srcT = t; break;
+            }
+        }
+        if (!src) return "ERR|nosrc";
+        var pi = src.projectItem, rg = { st: Number(src.start.ticks), en: Number(src.end.ticks), sel: [], ref: srcT };
+        var tk = pickTrack(seq, rg, "aboveTop");
+        if (!tk) return "ERR|notrack";
+        var had = {};
+        for (var a = 0; a < seq.audioTracks.numTracks; a++) { var at = seq.audioTracks[a]; for (var ac = 0; ac < at.clips.numItems; ac++) had[at.clips[ac].nodeId] = 1; }
+        var oi = null, oo = null; try { oi = pi.getInPoint(); oo = pi.getOutPoint(); } catch (eI) {}
+        try { pi.setInPoint(src.inPoint.seconds, 4); pi.setOutPoint(src.outPoint.seconds, 4); } catch (eS) {}
+        var clip = null; try { clip = placeItem(seq, info, pi, rg, tk); } catch (eP) {}
+        try { if (oi) pi.setInPoint(oi.seconds, 4); if (oo) pi.setOutPoint(oo.seconds, 4); } catch (eR) {}
+        /* the copy brings its audio along: take that audio back out (only clips that were not there before) */
+        for (var a2 = 0; a2 < seq.audioTracks.numTracks; a2++) {
+            var at2 = seq.audioTracks[a2];
+            for (var ac2 = at2.clips.numItems - 1; ac2 >= 0; ac2--) { var ak = at2.clips[ac2]; if (!had[ak.nodeId]) { try { ak.remove(false, false); } catch (eU) {} } }
+        }
+        if (!clip) return "ERR|place";
+        try { clip.name = "soft(0202)"; } catch (eN) {}
+        try { var sm = srcComp(src, /Motion/), dm = srcComp(clip, /Motion/); for (var j = 0; j < sm.properties.numItems; j++) { try { if (!sm.properties[j].isTimeVarying()) dm.properties[j].setValue(sm.properties[j].getValue(), 1); } catch (eJ) {} } } catch (eMo) {}
+        return "OK|" + (tk.t + 1) + "|" + (tk.added ? 1 : 0) + "|" + clip.nodeId + "|" + rg.st + "|" + rg.en;
+    }
     function srcSelect(o) {
         var seq = app.project.activeSequence;
         if (!seq) return "ERR|noseq";
@@ -2613,6 +2651,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSoftDup: safe(srcSoftDup, "srcSoftDup"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();
