@@ -1455,3 +1455,24 @@ body.flat .fbtn.audio small { color: #6fb1ff; }
 .avEd.avShort .avBtns button { padding: 0 10px; white-space: nowrap; }
 .avEd.avShort .avBody { padding-top: 10px; }
 .avEd.avShort .avFoot { height: 42px; }
+/* srcui1: 소스 tab = 프리셋 tab look (admin) */
+body.flat .src2 { background: transparent; }
+body.flat .src2.lay .sTop { height: auto; max-height: 210px; margin: 10px 10px 0; padding: 0 14px 12px; background: #232323; border-radius: 12px; overflow-y: auto; }
+body.flat .src2.lay .sTop .sFold { padding: 10px 2px 8px; }
+body.flat .src2.lay .sTop.folded { padding-bottom: 0; overflow: hidden; }
+body.flat .src2.lay .sTop.folded .sIn { display: none; }
+body.flat .src2.lay .sTop.folded .sFold { padding-bottom: 10px; }
+body.flat .src2.lay .sTop.folded .ofC { transform: rotate(-90deg); }
+body.flat .src2.lay .sTop .ihd { padding: 0 2px 6px; margin: 0; border-top: 0; }
+body.flat .src2.lay .sTop .r { padding-left: 2px; padding-right: 2px; }
+body.flat .src2.lay .sTop .sEmpty { padding: 2px 2px 4px; text-align: left; color: #8a8a8a; font-size: 12px; height: auto; min-height: 0; display: block; }
+body.flat .src2 .snav { background: transparent; }
+body.flat .src2.lay .sCols { margin-top: 10px; }
+body.flat .src2.lay .ssec { margin: 0 10px 10px 10px; }
+body.flat .src2.lay .sh { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; font-weight: 700; color: #ececec; }
+body.flat .src2.lay .sh .ofC { color: #cfcfcf; flex: none; transition: transform .15s; }
+body.flat .src2.lay .sh:hover .ofC { color: #fff; }
+body.flat .src2.lay .ssec.fold { padding-bottom: 0; }
+body.flat .src2.lay .ssec.fold .sh { padding-bottom: 14px; }
+body.flat .src2.lay .ssec.fold .sh .ofC { transform: rotate(-90deg); }
+body.flat .src2.lay .ssec.fold > :not(.sh) { display: none; }
