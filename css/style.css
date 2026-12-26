@@ -1316,3 +1316,6 @@ body.flat .peChip.on { background: #3c3c3c; color: #fff; }
 body.flat .peChip:hover:not(.on) { color: #d6d6d6; }
 /* 커브 tab removed from the top (curves live next to each effect now) */
 body.flat .tab[data-tab="curve"] { display: none; }
+/* 즐겨찾기: soft yellow only on the header bar, tiles area stays like other folders (jjang 2026-12-26) */
+body.flat #pfavSec { background: #232323; box-shadow: none; }
+body.flat #pfavSec > .cat { background: #2e2a1c; margin: 0 -10px 8px; padding: 12px 14px 10px; }
