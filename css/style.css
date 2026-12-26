@@ -1394,3 +1394,13 @@ body.flat #pfavSec { box-shadow: inset 0 0 0 2px #7a6630; }
 .src2 .addFx { height: 28px; padding: 0 14px; border-radius: 8px; background: #2b2b2b; color: #e6e6e6; font-size: 12px; }
 .src2 .addFx:hover { background: #343434; }
 .src2 .addFx.busy { opacity: .5; pointer-events: none; }
+/* fxctl1: 효과 컨트롤 card, separate from 설정 (admin) */
+body.flat .fxCtl { background: #232323; border: 0; border-radius: 12px; margin: 0 0 8px; padding: 0 14px 12px; }
+body.flat .fxCtl .peTop { border-top: 0; margin-top: 0 !important; padding-top: 0; }
+body.flat .fxCtl.folded { padding-bottom: 0; }
+body.flat .fxCtl.folded .peTop { display: none !important; }
+body.flat .fxCtl.folded .optFold .ofC { transform: rotate(-90deg); }
+body.flat .fxCtl .optFold { padding: 10px 2px 8px; }
+body.flat .fxCtl.folded .optFold { padding-bottom: 10px; }
+body.flat #presetTop .stickyOpts { margin-bottom: 10px !important; }
+body.flat .fxCtl .peTop .peName { color: #9a9a9a; }
