@@ -1404,3 +1404,12 @@ body.flat .fxCtl .optFold { padding: 10px 2px 8px; }
 body.flat .fxCtl.folded .optFold { padding-bottom: 10px; }
 body.flat #presetTop .stickyOpts { margin-bottom: 10px !important; }
 body.flat .fxCtl .peTop .peName { color: #9a9a9a; }
+/* fxctl2: 기준점 변경 / 효과 지우기 in the 효과 컨트롤 header */
+body.flat .fxCtl .fxHead { display: flex; align-items: center; gap: 8px; }
+body.flat .fxCtl .fxHead .optFold { flex: 1; width: auto; min-width: 0; }
+body.flat .fxCtl .fxActs { display: flex; align-items: center; gap: 2px; flex: none; }
+body.flat .fxCtl.folded .fxActs { display: none; }
+body.flat .fxActs .qsep { width: 1px; height: 16px; background: #333; margin: 0 2px; }
+body.flat .fxActs .qbtn { background: transparent !important; border: 0 !important; height: 28px; padding: 0 8px; color: #cfcfcf; font-size: 12px; }
+body.flat .fxActs .qbtn:hover:not(:disabled) { background: #2a2a2a !important; }
+body.flat .fxActs .qbtn svg { opacity: .8; }
