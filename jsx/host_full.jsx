@@ -2288,6 +2288,13 @@ var T0202 = (function () {
             if (!it2) return "ERR|import";
             try { if (it2.isOffline()) it2.changeMediaPath(af.fsName, true); } catch (eOf) {}
             srcNice(it2, af);
+            /* a still (paper sheet) is hours long: cut it to the span first or overwriteClip wipes the track */
+            if (/\.(jpe?g|png)$/i.test(af.name)) {
+                var s0 = Infinity, e0 = 0;
+                for (var li = 0; li < list.length; li++) { s0 = Math.min(s0, Number(list[li].start.ticks)); e0 = Math.max(e0, Number(list[li].end.ticks)); }
+                try { it2.setInPoint(0, 4); it2.setOutPoint((e0 - s0) / TPS, 4); } catch (eIO) {}
+                return srcSpeed(seq, kd, list, 1, it2);
+            }
             var sp0 = 1; try { app.enableQE(); var q0 = srcQe(seq, kd.t, kd.clip); if (q0 && q0.speed) sp0 = Number(q0.speed) || 1; } catch (eQ) {}
             return srcSpeed(seq, kd, list, sp0, it2);
         }
