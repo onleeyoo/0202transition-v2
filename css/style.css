@@ -1162,3 +1162,33 @@ body.flat .vars:not(.dpad) .vbtn { min-width: 28px; padding: 3px 4px 2px; }
 .qbar .qsep { width: 1px; height: 18px; background: #333; margin: 0 2px; }
 .qbar .qbtn { background: transparent !important; border: 0 !important; height: 28px; padding: 0 8px; color: #cfcfcf; }
 .qbar .qbtn:hover:not(:disabled) { background: #2a2a2a !important; }
+/* 설정 bar v3: words on the 시작점 buttons, 모션블러 shows 켬/끔 (jjang: 아이콘만 보고 모름) */
+.qseg b { width: auto; padding: 0 8px 0 6px; gap: 5px; font-size: 12px; font-weight: 400; white-space: nowrap; }
+.qseg b span { white-space: nowrap; }
+.qseg b.on { background: #3a3a3a; color: #fff; }
+.qseg b[data-v="playhead"].on { color: #fff; }
+.qseg b[data-v="playhead"].on svg { color: #4b9cff; }
+.qseg.qtog b { color: #9a9a9a; }
+.qseg.qtog b.on { background: #1d2a3a; color: #fff; box-shadow: inset 0 0 0 1px #4b9cff; }
+.qseg.qtog b.on svg { color: #4b9cff; }
+.qseg.qtog .qst { font-style: normal; font-size: 11px; padding: 1px 5px; border-radius: 2px; background: #2a2a2a; color: #8a8a8a; margin-left: 2px; }
+.qseg.qtog b.on .qst { background: #4b9cff; color: #0b1a2e; font-weight: 600; }
+/* 설정 + 즐겨찾기 = their own blocks with a different background (jjang 2026-12-26) */
+body.flat .stickyOpts { background: #262626; border: 1px solid #343434; border-radius: 6px; margin: 8px 0 8px; padding: 0 12px 10px; box-shadow: 0 6px 10px -6px rgba(0,0,0,.6); }
+body.flat #pfavSec { background: #23272d; border: 1px solid #333a44; border-radius: 6px; padding: 0 10px 12px; margin: 10px 0 6px; }
+body.flat #pfavSec .cat { margin: 0 -10px; background: transparent; border: 0; border-bottom: 1px solid #333a44; border-radius: 6px 6px 0 0; }
+body.flat #pfavSec .fam { background: #1b1e23; }
+/* strip: one line of values, each effect ends with its own curve button */
+.peVals { height: 28px; }
+.peVals .pvRow { height: 28px; align-items: center; }
+.peVals .pcv { flex: none; width: 34px; height: 22px; padding: 0; margin-left: 4px; border: 1px solid #333; border-radius: 3px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 1px; cursor: pointer; color: #9a9a9a; }
+.peVals .pcv svg { width: 18px; height: 14px; }
+.peVals .pcv s { width: 0; height: 0; border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 4px solid #8a8a8a; }
+.peVals .pcv.on { border-color: #4b9cff; }
+.peVals .pcv:hover { background: #2a2a2a; }
+.cvPop { position: fixed; z-index: 80; display: flex; gap: 4px; padding: 4px; background: #2b2b2b; border: 1px solid #444; border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+.cvPop.hidden { display: none; }
+.cvPop button { width: 32px; height: 26px; padding: 0; border: 1px solid #3a3a3a; border-radius: 3px; background: #1e1e1e; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cvPop button:hover { border-color: #777; }
+.cvPop button.on { border-color: #4b9cff; background: #1d2a3a; }
+.cvPop svg { width: 22px; height: 16px; }

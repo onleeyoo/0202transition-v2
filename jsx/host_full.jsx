@@ -1330,11 +1330,12 @@ var T0202 = (function () {
             var touched = false;
             var comps = clip.components;
             for (var ci = 0; ci < comps.numItems; ci++) {
+                if (o.comp !== undefined && ci !== o.comp) continue;   /* per-effect curve (panel 2026-12-26) */
                 var comp = comps[ci];
                 var props = comp.properties;
                 for (var pi = 0; pi < props.numItems; pi++) {
                     var cat = classify(comp.matchName, pi);
-                    if (cat === "skip" || !o.props[cat]) continue;
+                    if (cat === "skip" || (!o.props[cat] && o.comp === undefined)) continue;
                     var prm = props[pi];
                     var tv = false;
                     try { tv = prm.isTimeVarying(); } catch (e) {}
