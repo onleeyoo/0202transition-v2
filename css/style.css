@@ -1423,3 +1423,18 @@ body.flat .isAdm .fbtn.dropL, body.flat .isAdm .fbtn.dropR, body.flat.isAdm .fbt
 /* fav4: folded 즐겨찾기 = just the yellow header, no line or grey strip below */
 body.flat #pfavSec.closed { padding-bottom: 0 !important; }
 body.flat #pfavSec.closed > .cat { margin-bottom: 0; border-bottom: 0 !important; border-radius: 10px; box-shadow: none; }
+/* setnav1: 설정 at the bottom of the left list; 효과 컨트롤 alone on top; one line per effect */
+body.flat .pnav.hasSet { display: flex; flex-direction: column; }
+body.flat .navSet { margin-top: auto; padding: 12px 8px 2px 0; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #2a2a2a; }
+body.flat .navSet .nsT { font-size: 12px; color: #8a8a8a; padding-left: 4px; }
+body.flat .navSet .qtile { width: 100% !important; margin: 0; }
+body.flat .stickyOpts.navMoved { display: none; }
+body.flat.stepEditing .stickyOpts.navMoved { display: block; }
+body.flat .fxCtl { margin-top: 10px; }
+body.flat .peTop.grpMode .peName { display: none; }
+body.flat .peTop.grpMode .peVals { flex: 1; min-width: 0; height: auto; display: block; overflow: visible; }
+body.flat .peGrp { display: flex; align-items: center; gap: 10px; min-width: 0; }
+body.flat .peGrp + .peGrp { margin-top: 6px; padding-top: 6px; border-top: 1px solid #2c2c2c; }
+body.flat .peGrp .pgN { flex: 0 0 64px; color: #9a9a9a; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: keep-all; }
+body.flat .peGrp .pvRow { flex: 1; min-width: 0; display: flex !important; flex-wrap: wrap; height: auto !important; min-height: 28px; gap: 2px 16px; }
+body.flat .peGrp .pvRow .pv { flex: 1 1 170px; min-height: 28px; }
