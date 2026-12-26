@@ -1420,3 +1420,6 @@ body.flat .fbtn.dropL::before, body.flat .fbtn.dropR::after, body.flat #pfavSec 
 body.flat .fbtn.dropL { box-shadow: inset 3px 0 0 #d9bf6a; }
 body.flat .fbtn.dropR { box-shadow: inset -3px 0 0 #d9bf6a; }
 body.flat .isAdm .fbtn.dropL, body.flat .isAdm .fbtn.dropR, body.flat.isAdm .fbtn.dropL, body.flat.isAdm .fbtn.dropR { box-shadow: none; }
+/* fav4: folded 즐겨찾기 = just the yellow header, no line or grey strip below */
+body.flat #pfavSec.closed { padding-bottom: 0 !important; }
+body.flat #pfavSec.closed > .cat { margin-bottom: 0; border-bottom: 0 !important; border-radius: 10px; box-shadow: none; }
