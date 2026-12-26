@@ -1061,3 +1061,16 @@ body.noSteps .famBadge { display: none !important; }
 .peVals .fe-sl .tr { flex: 1; height: 2px; background: #4a4a4a; position: relative; }
 .peVals .fe-sl .tr i { position: absolute; top: -6px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #cfcfcf; background: var(--bg); margin-left: -6.5px; box-sizing: border-box; }
 .peVals .fe-v { min-width: 34px; text-align: right; }
+/* community points (admin, 2026-12-26) */
+.avPt { order: 2; margin-left: auto; color: #bdbdbd; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.avOpen { order: 3; margin-left: 0; }
+.avFoot { flex: none; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px; border-top: 1px solid #333; background: #1a1a1a; color: #9a9a9a; font-size: 11.5px; }
+.avFoot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avFoot b { color: #eee; font-weight: 500; }
+.avFoot button { flex: none; width: auto; padding: 4px 16px; border: 0; border-radius: 3px; background: #2d8ceb; color: #fff; }
+.avFoot button:disabled { background: #333; color: #777; cursor: default; }
+.avGrid button { position: relative; }
+.avGrid em { position: absolute; top: 3px; left: 5px; font-style: normal; font-size: 9.5px; color: #9a9a9a; font-variant-numeric: tabular-nums; }
+.avGrid button.on em { color: #fff; }
+.avBean { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
+.avGrid em .avBean { width: 9px; height: 9px; vertical-align: -1px; margin-right: 2px; }
