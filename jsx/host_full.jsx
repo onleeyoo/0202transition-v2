@@ -2014,6 +2014,7 @@ var T0202 = (function () {
         try { pi = clip.projectItem; } catch (e0) {}
         if (pi) { try { path = pi.getMediaPath() || ""; } catch (e1) {} }
         nm = path.replace(/^.*[\\\/]/, "");
+        if (pi && !path) { var cmM = /^0202 \uCEEC\uB7EC \uB9E4\uD2B8 (#[0-9a-f]{6})$/i.exec(pi.name); if (cmM) return { k: "matte", path: "", cm: cmM[1].toLowerCase() }; }
         var m = /^0202src_([a-z0-9]+)(?:-([a-z]\d))?\./i.exec(nm);   /* -x2 / -x3 = more snow or rain, -s2 / -s3 = smaller bokeh */
         if (m) return { k: m[1].toLowerCase(), path: path, vr: m[2] ? m[2].toLowerCase() : "" };
         m = /^0202_([a-z0-9]+)_/i.exec(nm);
@@ -2130,6 +2131,7 @@ var T0202 = (function () {
         if (op) { out.push('"op":' + srcVal(op.properties[0])); out.push('"bl":' + srcVal(op.properties[1])); }
         if (mo) { out.push('"sc":' + Math.round(srcScPct(clip, seqInfo(seq)) * 10) / 10); out.push('"rot":' + Math.round(srcRot(clip) * 10) / 10); }
         if (kd.vr !== undefined) out.push('"var":"' + kd.vr + '"');
+        if (kd.cm) out.push('"cm":' + q(kd.cm));
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
         if (kd.k === "soft") { var gb1 = srcBlurP(clip); if (gb1) { try { out.push('"blur":' + Math.round(Number(gb1.getValue()) / srcSoftK(clip) * 10) / 10); } catch (eS) {} } }
         var tn = srcComp(clip, /Tint/);
@@ -2164,6 +2166,7 @@ var T0202 = (function () {
         var kd = srcPick(seq);
         if (!kd) return "ERR|nosel";
         var v = o.v, i, list;
+        if (o.what === "cm") return cmSwap(seq, kd, v, o.dir ? decodeURIComponent(o.dir) : "");
         if (o.what === "blur" && kd.k === "soft") return srcSoftSet(kd.clip, v);
         if ((o.what === "blur" || o.what === "focus") && kd.k === "dreamy") return srcDreamSet(kd.clip, o.what, Number(v));
         if (o.what === "gop" || o.what === "gpath" || o.what === "blur" || o.what === "focus") {
@@ -2377,6 +2380,92 @@ var T0202 = (function () {
         }
         return "OK";
     }
+    /* real Premiere Color Matte (jjang 2026-12-26: "이미지말고 실제 프리미어 컬러매트"). Scripting can't make one,
+       so import a tiny FCP XML whose one clip is a Color generator; Premiere brings it in as a Color Matte item.
+       One project item per colour, named "0202 컬러 매트 #rrggbb"; the XML's sequence is deleted. */
+    var CM_NAME = "0202 \uCEEC\uB7EC \uB9E4\uD2B8 ";
+    function cmFind(item, nm) {
+        for (var i = 0; i < item.children.numItems; i++) {
+            var it = item.children[i];
+            if (it.type === 2) { var r = cmFind(it, nm); if (r) return r; continue; }
+            if (it.name === nm) return it;
+        }
+        return null;
+    }
+    function cmItem(seq, hex, dirPath) {
+        hex = String(hex).toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(hex)) return null;
+        var nm = CM_NAME + hex, bin = srcBin(), item = cmFind(app.project.rootItem, nm);
+        if (item) return item;
+        var info = seqInfo(seq), dir = new Folder(dirPath || Folder.temp.fsName);
+        if (!dir.exists) dir.create();
+        var f = new File(dir.fsName + "/0202_cm_" + hex.substr(1) + ".xml");
+        var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
+        var x = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="s1"><name>0202_cm_tmp</name><duration>90</duration>' +
+            '<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><media><video><format><samplecharacteristics><width>' + info.w + '</width><height>' + info.h + '</height></samplecharacteristics></format>' +
+            '<track><generatoritem id="g1"><name>' + nm + '</name><duration>90</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>' +
+            '<start>0</start><end>90</end><in>0</in><out>90</out><enabled>TRUE</enabled><anamorphic>FALSE</anamorphic><alphatype>none</alphatype>' +
+            '<effect><name>Color</name><effectid>Color</effectid><effectcategory>Matte</effectcategory><effecttype>generator</effecttype><mediatype>video</mediatype>' +
+            '<parameter><parameterid>fillcolor</parameterid><name>Color</name><value><alpha>255</alpha><red>' + r + '</red><green>' + g + '</green><blue>' + b + '</blue></value></parameter>' +
+            '</effect></generatoritem></track></video></media></sequence></xmeml>';
+        f.encoding = "UTF-8"; f.lineFeed = "Unix";
+        if (!f.open("w")) return null;
+        f.write(x); f.close();
+        var before = {}, j, s = null;
+        for (j = 0; j < app.project.sequences.numSequences; j++) before[app.project.sequences[j].sequenceID] = 1;
+        try { app.project.importFiles([f.fsName], true, bin, false); } catch (e) { return null; }
+        for (j = 0; j < app.project.sequences.numSequences; j++) { var q2 = app.project.sequences[j]; if (!before[q2.sequenceID]) s = q2; }
+        if (s) {
+            try { item = s.videoTracks[0].clips[0].projectItem; } catch (e2) {}
+            try { app.project.deleteSequence(s); } catch (e3) {}
+        }
+        try { if (app.project.activeSequence !== seq) app.project.openSequence(seq.sequenceID); } catch (e4) {}
+        if (!item) item = cmFind(app.project.rootItem, nm);
+        if (item) { try { item.moveBin(bin); } catch (e5) {} }
+        try { f.remove(); } catch (e6) {}
+        return item;
+    }
+    /* a still/generator item lasts hours: give it the span's length first, or overwriteClip would wipe the rest of the track */
+    function cmFitLen(item, info, rg) {
+        try { item.setInPoint(0, 4); } catch (e0) {}
+        try { item.setOutPoint((rg.en - rg.st) / TPS, 4); } catch (e1) {}
+    }
+    function srcCm(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var info = seqInfo(seq), item = cmItem(seq, o.hex, o.dir ? decodeURIComponent(o.dir) : "");
+        if (!item) return "ERR|import";
+        seq = app.project.activeSequence;
+        var rg = srcRange(seq, info, o);
+        if (o.whole) { for (var s0 = 0; s0 < rg.sel.length; s0++) { try { rg.sel[s0].clip.setSelected(false, true); } catch (eD) {} } rg.sel = []; }
+        var tk = pickTrack(seq, rg, o.where || "above");
+        if (!tk) return "ERR|notrack";
+        cmFitLen(item, info, rg);
+        var clip = placeItem(seq, info, item, rg, tk);
+        if (!clip) return "ERR|place";
+        return "OK|" + (tk.t + 1) + "|" + (tk.added ? 1 : 0) + "|" + clip.nodeId + "|" + rg.st + "|" + rg.en;
+    }
+    /* new colour = the same span on the same track gets the matte item of that colour; opacity, blend and motion carry over */
+    function cmSwap(seq, kd, hex, dirPath) {
+        var info = seqInfo(seq), old = kd.clip, st = Number(old.start.ticks), en = Number(old.end.ticks), t = kd.t;
+        var keep = [];
+        var op = srcComp(old, /Opacity/), mo = srcComp(old, /Motion/);
+        if (op) for (var a = 0; a < 2; a++) { try { keep.push(["o", a, op.properties[a].getValue()]); } catch (e0) {} }
+        if (mo) for (var m = 0; m < mo.properties.numItems; m++) { try { if (!mo.properties[m].isTimeVarying()) keep.push(["m", m, mo.properties[m].getValue()]); } catch (e1) {} }
+        var item = cmItem(seq, hex, dirPath);
+        if (!item) return "ERR|import";
+        seq = app.project.activeSequence;
+        var rg = { st: st, en: en, sel: [] };
+        cmFitLen(item, info, rg);
+        var clip = placeItem(seq, info, item, rg, { t: t });
+        if (!clip) return "ERR|place";
+        var op2 = srcComp(clip, /Opacity/), mo2 = srcComp(clip, /Motion/);
+        for (var k = 0; k < keep.length; k++) {
+            var c = keep[k][0] === "o" ? op2 : mo2;
+            if (c) try { c.properties[keep[k][1]].setValue(keep[k][2], 1); } catch (e2) {}
+        }
+        return "OK|" + clip.nodeId;
+    }
     /* dreamy: the adjustment layer's Track Matte points at the glow track above it */
     function srcMatte(o) {
         var seq = app.project.activeSequence;
@@ -2389,6 +2478,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();
