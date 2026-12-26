@@ -1443,3 +1443,9 @@ body.flat #tab-fx, body.flat #tab-src, body.flat #tab-comm { border-top: 7px sol
 body.flat .navSet { padding-bottom: 30px; }
 /* anchor1: 효과 적용 위치 icon always blue (클립 시작 and 재생헤드) */
 body.flat .qtile.qt-anchor .qt-top svg { color: #6fb1ff; }
+/* nopurple1: 효과 tab labels without purple (admin) */
+body.flat .fbtn em.myv { color: #6fb1ff; }
+body.flat .fbtn.k-vt small, body.flat .fxRow small.k-vt { color: #9a9a9a; }
+body.flat .fbtn small { color: #9a9a9a; }
+body.flat .fbtn.hasVals small { color: #9a9a9a; }
+body.flat .fbtn.audio small { color: #6fb1ff; }
