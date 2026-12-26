@@ -1054,3 +1054,10 @@ body.noSteps .famBadge { display: none !important; }
 .avEd.avShort .avSide { flex-direction: row; max-width: none; padding-right: 22px; }
 .avEd.avShort .avSide label { flex: 1; min-width: 0; }
 .avEd.avShort .avBtns button { padding: 5px 8px; white-space: nowrap; }
+/* preset strip with sliders (jjang liked the slider style), still fixed height */
+.peVals { grid-auto-columns: minmax(190px, 1fr); }
+.peVals .pv em { flex: 0 0 64px; }
+.peVals .fe-sl { flex: 1; min-width: 50px; height: 20px; display: flex; align-items: center; cursor: pointer; }
+.peVals .fe-sl .tr { flex: 1; height: 2px; background: #4a4a4a; position: relative; }
+.peVals .fe-sl .tr i { position: absolute; top: -6px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #cfcfcf; background: var(--bg); margin-left: -6.5px; box-sizing: border-box; }
+.peVals .fe-v { min-width: 34px; text-align: right; }
