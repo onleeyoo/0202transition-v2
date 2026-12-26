@@ -1125,3 +1125,4 @@ body.flat .fam:not(.dpadCard):has(.vars > .vbtn:nth-child(3)) { grid-column: spa
 .qseg b.on { background: #3a3a3a; color: #fff; }
 .qseg b[data-v="playhead"].on { color: #4b9cff; }
 .qseg em { font-style: normal; color: #bdbdbd; font-size: 12px; padding: 0 8px 0 4px; white-space: nowrap; }
+body.flat .fam.w2 { grid-column: span 2; }
