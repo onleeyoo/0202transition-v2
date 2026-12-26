@@ -1,7 +1,7 @@
 {
- "v": "2.1.103",
+ "v": "2.1.104",
  "loader": 1,
- "built": "2026-12-26T13:03Z",
+ "built": "2026-12-26T13:07Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -30,7 +30,7 @@
   "js/presets.js": 34508,
   "js/commavatar.js": 42913,
   "js/v2_pre.js": 4778,
-  "js/main.js": 345724,
+  "js/main.js": 346639,
   "js/typer/xml.js": 9449,
   "js/typer/fx.js": 20638,
   "js/typer/pr_cep.js": 12955,
@@ -39,7 +39,7 @@
   "js/source.js": 63964,
   "js/presetedit.js": 63069,
   "js/v2_guard.js": 29674,
-  "css/style.css": 116249,
+  "css/style.css": 116613,
   "css/typer.css": 16369,
   "index.html": 7182,
   "jsx/host_full.jsx": 151444,

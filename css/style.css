@@ -1480,3 +1480,6 @@ body.flat .src2.lay .ssec.fold > :not(.sh) { display: none; }
 body.flat .peTop .pdel { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 5px; border-radius: 4px; color: #8a8a8a; background: transparent; border: 0; padding: 0; vertical-align: -3px; cursor: pointer; flex: none; }
 body.flat .peTop .pdel:hover { color: #fff; background: #3a3a3a; }
 body.flat .peGrp .pgN { flex-basis: 84px; }
+/* lite1: community room animations held here and stepped from js/main.js (admin) */
+.commRoom.lite .beanSvg, .commRoom.lite .beanSvg *, .commRoom.lite .skyStars i, .commRoom.lite .skyCloud, .commRoom.lite .skySnow i, .commRoom.lite .skyTime .colon { animation-play-state: paused !important; }
+.commRoom.lite .commSky:not(.snowing) .skySnow i { animation: none; }
