@@ -576,7 +576,14 @@ var T0202 = (function () {
         for (var i = 0; i < sel.length; i++) o.push('"' + sel[i].clip.nodeId + '"');
         return "[" + o.join(",") + "]";
     }
-    /* effects on the first selected clip, for the panel's effect settings (Opacity / Motion left out) */
+    /* effects on the first selected clip, for the panel's effect settings. Opacity / Motion only show their keyframed values.
+       A keyframed number is shown as its peak (the key farthest from the first one); setting it scales every key around the first. */
+    function fxKeyPeak(p) {
+        var ks = p.getKeys(); if (!ks || !ks.length) return null;
+        var base = Number(p.getValueAtKey(ks[0])), peak = base, pd = 0, vals = [];
+        for (var k = 0; k < ks.length; k++) { var v = Number(p.getValueAtKey(ks[k])); vals.push(v); var d = Math.abs(v - base); if (d > pd) { pd = d; peak = v; } }
+        return { ks: ks, base: base, peak: peak, vals: vals };
+    }
     function fxSel() {
         var seq = app.project.activeSequence;
         if (!seq) return "{}";
@@ -585,15 +592,20 @@ var T0202 = (function () {
         var clip = sel[0].clip, out = [];
         for (var i = 0; i < clip.components.numItems; i++) {
             var c = clip.components[i], mn = String(c.matchName);
-            if (/ADBE Opacity|ADBE Motion|ADBE Time Remapping/i.test(mn)) continue;
+            if (/ADBE Time Remapping/i.test(mn)) continue;
+            var intrinsic = /ADBE Opacity|ADBE Motion/i.test(mn);
             var ps = [];
             for (var j = 0; j < c.properties.numItems; j++) {
                 var p = c.properties[j], nm = String(p.displayName || "");
                 if (!nm || nm.charAt(0) === "_" || /Error occurred/i.test(nm)) continue;
-                var v; try { v = p.getValue(); } catch (e) { continue; }
                 var kf = false; try { kf = p.isTimeVarying(); } catch (eK) {}
-                if (typeof v === "boolean") ps.push('{"j":' + j + ',"n":' + q(nm) + ',"b":' + (v ? 1 : 0) + "}");
-                else if (typeof v === "number" && isFinite(v)) ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + v + (kf ? ',"kf":1' : "") + "}");
+                if (intrinsic && !kf) continue;
+                var v; try { v = kf ? p.getValueAtKey(p.getKeys()[0]) : p.getValue(); } catch (e) { continue; }
+                if (typeof v === "boolean") { if (!kf) ps.push('{"j":' + j + ',"n":' + q(nm) + ',"b":' + (v ? 1 : 0) + "}"); }
+                else if (typeof v === "number" && isFinite(v)) {
+                    if (kf) { var pk = null; try { pk = fxKeyPeak(p); } catch (eP) {} if (!pk || Math.abs(pk.peak - pk.base) < 1e-6) continue; ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + pk.peak + ',"kf":1}'); }
+                    else ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + v + "}");
+                }
             }
             if (ps.length) out.push('{"i":' + i + ',"n":' + q(String(c.displayName)) + ',"p":[' + ps.join(",") + "]}");
         }
@@ -607,8 +619,15 @@ var T0202 = (function () {
         var c = sel[0].clip.components[o.i]; if (!c) return "ERR|nofx";
         var p = c.properties[o.j]; if (!p) return "ERR|noprop";
         try {
-            var v = o.b !== undefined ? !!o.b : Number(o.v);
-            if (p.isTimeVarying()) return "ERR|kf";
+            if (o.b !== undefined) { p.setValue(!!o.b, 1); return "OK"; }
+            var v = Number(o.v);
+            if (p.isTimeVarying()) {
+                var pk = fxKeyPeak(p); if (!pk || Math.abs(pk.peak - pk.base) < 1e-6) return "ERR|flat";
+                if (Math.abs(v - pk.base) < 1e-3) v = pk.base + (pk.peak > pk.base ? 0.01 : -0.01);   /* never flatten: the keys must stay editable */
+                var f = (v - pk.base) / (pk.peak - pk.base);
+                for (var k = 0; k < pk.ks.length; k++) p.setValueAtKey(pk.ks[k], pk.base + (pk.vals[k] - pk.base) * f, k === pk.ks.length - 1 ? 1 : 0);
+                return "OK";
+            }
             p.setValue(v, 1);
         } catch (e) { return "ERR|" + e; }
         return "OK";
