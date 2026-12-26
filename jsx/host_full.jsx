@@ -568,6 +568,38 @@ var T0202 = (function () {
         }
         return "OK|" + clips + "|" + removed;
     }
+    /* jjang 2026-12-26 "각 효과 앞에 x": remove only the given components (DOM indices) of the selected clip.
+       QE has its own list: match each by name and its n-th occurrence among same-named components. */
+    function fxDel(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var sel = selectedClips(seq);
+        if (!sel.length || sel[0].clip.nodeId !== o.id) return "ERR|nosel";
+        var clip = sel[0].clip, comps = clip.components, want = [], i, k;
+        for (k = 0; k < (o.idx || []).length; k++) {
+            var di = Number(o.idx[k]), c = comps[di]; if (!c) continue;
+            if (/AE\.ADBE (Motion|Opacity)$/.test(String(c.matchName))) continue;
+            var n = String(c.displayName), occ = 0;
+            for (i = 0; i < di; i++) if (String(comps[i].displayName) === n) occ++;
+            want.push({ n: n, occ: occ });
+        }
+        if (!want.length) return "ERR|nofx";
+        app.enableQE();
+        var info = seqInfo(seq), qi = null;
+        try { qi = qeItemFor(qe.project.getActiveSequence().getVideoTrackAt(sel[0].t), sel[0].c, clip, info.tpf); } catch (e) { qi = null; }
+        if (!qi) return "ERR|qe";
+        var hits = [];
+        var seen = {};
+        for (k = 0; k < qi.numComponents; k++) {
+            var qc = null; try { qc = qi.getComponentAt(k); } catch (e2) { qc = null; }
+            if (!qc) continue;
+            var nm = String(qc.name), oc = seen[nm] || 0; seen[nm] = oc + 1;
+            for (i = 0; i < want.length; i++) if (want[i].n === nm && want[i].occ === oc) hits.push(k);
+        }
+        var got = 0;
+        for (k = hits.length - 1; k >= 0; k--) { try { qi.getComponentAt(hits[k]).remove(); got++; } catch (e3) {} }
+        return "OK|" + got;
+    }
     /* node ids of the selected video clips (the panel remembers which preset went on which clip) */
     function selIds() {
         var seq = app.project.activeSequence;
@@ -2541,6 +2573,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();

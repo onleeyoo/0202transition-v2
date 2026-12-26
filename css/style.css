@@ -1476,3 +1476,7 @@ body.flat .src2.lay .ssec.fold { padding-bottom: 0; }
 body.flat .src2.lay .ssec.fold .sh { padding-bottom: 14px; }
 body.flat .src2.lay .ssec.fold .sh .ofC { transform: rotate(-90deg); }
 body.flat .src2.lay .ssec.fold > :not(.sh) { display: none; }
+/* pdel1: x before each effect in 효과 컨트롤 (admin) */
+body.flat .peTop .pdel { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 5px; border-radius: 4px; color: #8a8a8a; background: transparent; border: 0; padding: 0; vertical-align: -3px; cursor: pointer; flex: none; }
+body.flat .peTop .pdel:hover { color: #fff; background: #3a3a3a; }
+body.flat .peGrp .pgN { flex-basis: 84px; }
