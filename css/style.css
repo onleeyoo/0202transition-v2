@@ -1118,7 +1118,6 @@ body.flat .fam.dpadCard { height: auto; padding: 8px; }
 body.flat .fname b { font-size: 12.5px; }
 body.flat .vbtn { min-width: 34px; padding: 3px 4px 2px; }
 body.flat .vbtn span { font-size: 10px; }
-body.flat .fam:not(.dpadCard):has(.vars > .vbtn:nth-child(3)) { grid-column: span 2; }
 .qseg { display: inline-flex; align-items: center; height: 28px; padding: 2px; gap: 2px; background: #141414; border: 1px solid #333; border-radius: 3px; box-sizing: border-box; }
 .qseg b { width: 30px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 2px; color: #8a8a8a; cursor: pointer; }
 .qseg b:hover { color: #fff; }
@@ -1150,3 +1149,7 @@ body.flat .optFold .ofS { display: none; }
 .peVals .cvb:hover { background: #2a2a2a; }
 .peVals .cvb.on { border-color: #4b9cff; background: #1d2a3a; }
 .peVals .cvb svg { width: 22px; height: 16px; }
+body.flat .fam { height: 52px; padding: 6px 6px 6px 10px; gap: 4px; }
+/* buttons only as wide as their label, so short-named tiles never need two cells */
+body.flat .vars:not(.dpad) { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(30px, auto); gap: 3px; }
+body.flat .vars:not(.dpad) .vbtn { min-width: 28px; padding: 3px 4px 2px; }
