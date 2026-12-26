@@ -1438,3 +1438,6 @@ body.flat .peGrp + .peGrp { margin-top: 6px; padding-top: 6px; border-top: 1px s
 body.flat .peGrp .pgN { flex: 0 0 64px; color: #9a9a9a; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: keep-all; }
 body.flat .peGrp .pvRow { flex: 1; min-width: 0; display: flex !important; flex-wrap: wrap; height: auto !important; min-height: 28px; gap: 2px 16px; }
 body.flat .peGrp .pvRow .pv { flex: 1 1 170px; min-height: 28px; }
+/* topgap1: 효과·소스·커뮤니티 get the same black gap under the tabs as 프리셋 (jjang 2026-12-26) */
+body.flat #tab-fx, body.flat #tab-src, body.flat #tab-comm { border-top: 7px solid transparent; }
+body.flat .navSet { padding-bottom: 30px; }
