@@ -1756,8 +1756,19 @@ var T0202 = (function () {
         if (SEP === "\\" && /[^\x00-\x7F]|~/.test(base)) base = safeBase();
         var d1 = new Folder(base + SEP + "0202Transition"); if (!d1.exists) d1.create();
         var d2 = new Folder(d1.fsName + SEP + "sources"); if (!d2.exists) d2.create();
-        var sq = app.project.activeSequence;
-        return "OK|" + d2.fsName + "|" + SEP + "|" + (sq ? sq.frameSizeHorizontal : 1920) + "|" + (sq ? sq.frameSizeVertical : 1080) + "|" + (sq ? selectedClips(sq).length : 0);
+        var sq = app.project.activeSequence, out = d2.fsName, proj = "";
+        /* 2.1.113 (jjang): sources live next to the saved project in "0202Transition_src", so they work offline and Collect Files finds them */
+        try {
+            var pp = String(app.project.path || "");
+            if (/\.prproj$/i.test(pp)) {
+                var pf = new File(pp).parent;
+                if (pf && pf.exists && !(SEP === "\\" && /[^\x00-\x7F]|~/.test(pf.fsName))) {
+                    var d3 = new Folder(pf.fsName + SEP + "0202Transition_src"); if (!d3.exists) d3.create();
+                    if (d3.exists) { out = d3.fsName; proj = "P"; }
+                }
+            }
+        } catch (eP) {}
+        return "OK|" + out + "|" + SEP + "|" + (sq ? sq.frameSizeHorizontal : 1920) + "|" + (sq ? sq.frameSizeVertical : 1080) + "|" + (sq ? selectedClips(sq).length : 0) + "|" + proj + "|" + d2.fsName;
     }
     function srcBin() {
         var name = "0202 \uC18C\uC2A4", root = app.project.rootItem;   /* "0202 \uC18C\uC2A4" */
