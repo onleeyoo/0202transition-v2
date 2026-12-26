@@ -594,11 +594,12 @@ var T0202 = (function () {
             var c = clip.components[i], mn = String(c.matchName);
             if (/ADBE Time Remapping/i.test(mn)) continue;
             var intrinsic = /ADBE Opacity|ADBE Motion/i.test(mn);
-            var ps = [];
+            var ps = [], kn = [], k0 = Infinity, k1 = -Infinity;
             for (var j = 0; j < c.properties.numItems; j++) {
                 var p = c.properties[j], nm = String(p.displayName || "");
                 if (!nm || nm.charAt(0) === "_" || /Error occurred/i.test(nm)) continue;
                 var kf = false; try { kf = p.isTimeVarying(); } catch (eK) {}
+                if (kf) { try { var kk = p.getKeys(); if (kk && kk.length > 1) { kn.push(q(nm)); k0 = Math.min(k0, kk[0].seconds); k1 = Math.max(k1, kk[kk.length - 1].seconds); } } catch (eKs) {} }
                 if (intrinsic && !kf) continue;
                 var v; try { v = kf ? p.getValueAtKey(p.getKeys()[0]) : p.getValue(); } catch (e) { continue; }
                 if (typeof v === "boolean") { if (!kf) ps.push('{"j":' + j + ',"n":' + q(nm) + ',"b":' + (v ? 1 : 0) + "}"); }
@@ -607,7 +608,8 @@ var T0202 = (function () {
                     else ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + v + "}");
                 }
             }
-            if (ps.length) out.push('{"i":' + i + ',"n":' + q(String(c.displayName)) + ',"p":[' + ps.join(",") + "]}");
+            var sp = k1 > k0 ? Math.round((k1 - k0) * 100) / 100 : 0;
+            if (ps.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(String(c.displayName)) + ',"p":[' + ps.join(",") + "]" + (sp && !intrinsic ? ',"sp":' + sp + ',"kn":[' + kn.join(",") + "]" : "") + "}");
         }
         return '{"id":' + q(clip.nodeId) + ',"t":' + (sel[0].t + 1) + ',"name":' + q(String(clip.name)) + ',"fx":[' + out.join(",") + "]}";
     }
@@ -631,6 +633,57 @@ var T0202 = (function () {
             p.setValue(v, 1);
         } catch (e) { return "ERR|" + e; }
         return "OK";
+    }
+    /* jjang 2026-12-26 "좌in ... 그걸 느리게 할수있잖아": 길이 = time from this effect's first key to its last key.
+       Every key of the component moves around the first key (values and interpolation kept). */
+    function fxSpan(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var sel = selectedClips(seq);
+        if (!sel.length || sel[0].clip.nodeId !== o.id) return "ERR|nosel";
+        var clip = sel[0].clip, c = clip.components[o.i]; if (!c) return "ERR|nofx";
+        var props = [], t0 = Infinity, t1 = -Infinity, j, k;
+        for (j = 0; j < c.properties.numItems; j++) {
+            var p = c.properties[j], kf = false;
+            try { kf = p.isTimeVarying(); } catch (e0) {}
+            if (!kf) continue;
+            var ks = null; try { ks = p.getKeys(); } catch (e1) {}
+            if (!ks || ks.length < 2) continue;
+            var rec = { p: p, t: [], v: [], it: [] };
+            for (k = 0; k < ks.length; k++) {
+                rec.t.push(ks[k].seconds);
+                try { rec.v.push(p.getValueAtKey(ks[k])); } catch (e2) { rec.v.push(null); }
+                var it = -1; try { if (p.getInterpolationTypeAtKey) it = p.getInterpolationTypeAtKey(ks[k]); } catch (e3) {}
+                rec.it.push(it);
+            }
+            t0 = Math.min(t0, rec.t[0]); t1 = Math.max(t1, rec.t[rec.t.length - 1]);
+            props.push(rec);
+        }
+        if (!props.length || !(t1 > t0)) return "ERR|nokeys";
+        var info = seqInfo(seq), fr = 1 / info.fps, sec = Math.max(fr * 2, Number(o.sec) || 0);
+        var lim = Number(clip.end.seconds) - Number(clip.start.seconds) + Number(clip.inPoint.seconds) - t0 - fr;
+        if (lim > fr * 2 && sec > lim) sec = lim;
+        var f = sec / (t1 - t0);
+        for (j = 0; j < props.length; j++) {
+            var r = props[j], last = -1;
+            /* far keys first when stretching, near keys first when shrinking: a moved key never lands on one still to move */
+            var order = []; for (k = 0; k < r.t.length; k++) order.push(k);
+            if (f > 1) order.reverse();
+            var nt = [];
+            for (k = 0; k < r.t.length; k++) { var x = t0 + (r.t[k] - t0) * f; x = Math.round(x / fr) * fr; if (k > 0 && x <= nt[k - 1] + fr / 2) x = nt[k - 1] + fr; nt.push(x); }
+            for (var m = 0; m < order.length; m++) {
+                k = order[m];
+                if (Math.abs(nt[k] - r.t[k]) < fr / 4) continue;
+                var tn = new Time(); tn.seconds = nt[k];
+                var to = new Time(); to.seconds = r.t[k];
+                try { r.p.addKey(tn); } catch (e4) {}
+                try { r.p.setValueAtKey(tn, r.v[k], 0); } catch (e5) {}
+                if (r.it[k] >= 0) { try { r.p.setInterpolationTypeAtKey(tn, r.it[k], 0); } catch (e6) {} }
+                try { r.p.removeKey(to); } catch (e7) {}
+            }
+        }
+        try { var tl = new Time(); tl.seconds = t0; props[0].p.setValueAtKey(tl, props[0].v[0], 1); } catch (e8) {}
+        return "OK|" + (Math.round(sec * 100) / 100);
     }
     function selCount() {
         var seq = app.project.activeSequence;
@@ -2478,6 +2531,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();
