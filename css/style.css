@@ -1486,3 +1486,11 @@ body.flat .peGrp .pgN { flex-basis: 84px; }
 /* pemsg1 (admin): empty 효과 컨트롤 says why — same grey as 소스 컨트롤 */
 body.flat .peTop.peMsg .peName { display: none; }
 body.flat .peTop .pvMsg { color: #8a8a8a; font-size: 12px; word-break: keep-all; white-space: normal; }
+
+/* srcnarrow1 (2.1.116, jjang "패널이 작아졌을때 … 블럭이 쪼잔해보이잖아"): narrow panel → no side list in 소스, thumbs fill the width */
+body.flat .src2 .thumbs { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+body.flat .src2 .th span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 520px) {
+  body.flat .src2.lay .sCols { grid-template-columns: minmax(0, 1fr); }
+  body.flat .src2 .snav { display: none; }
+}
