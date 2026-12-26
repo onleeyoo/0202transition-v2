@@ -1333,3 +1333,64 @@ body.flat .qtile.qt-blur.on { box-shadow: inset 0 0 0 1px #3f5d7d; background: #
 body.flat .qtile.qt-blur.on .qt-top svg, body.flat .qtile.qt-blur.on .qt-top b { color: #6fb1ff; }
 /* 즐겨찾기 keeps its yellow outline */
 body.flat #pfavSec { box-shadow: inset 0 0 0 1px #4a4128; }
+/* breathing room (jjang 2026-12-26: 여유가 없어서 손이 안 가) — preset tiles, 효과 tab, 소스 tab */
+body.flat .sec { padding: 0 14px 16px; }
+body.flat .sec .cat { margin: 0 -14px 6px; padding: 14px 16px 10px; }
+body.flat .famList { gap: 10px; row-gap: 10px; }
+body.flat .famList + .famList { margin-top: 10px; }
+body.flat .when { margin: 14px 0 8px; }
+body.flat .fam { padding: 10px 8px 10px 12px; gap: 8px; min-height: 58px; box-sizing: border-box; }
+body.flat .vars:not(.dpad) { gap: 5px; grid-auto-columns: minmax(34px, auto); }
+body.flat .vars:not(.dpad) .vbtn { min-width: 34px; min-height: 38px; padding: 5px 5px 4px; box-sizing: border-box; }
+body.flat .fam.dpadCard { padding: 12px 14px 16px; gap: 12px; }
+body.flat .vars.dpad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 32px); gap: 6px; }
+body.flat .vars.dpad .vbtn { min-width: 0; }
+#tab-preset.lay > #presetList { padding: 12px 12px 16px 10px; }
+.pnav, .snav { padding: 12px 0 12px 10px; }
+.pnav .sn, .snav .sn { min-height: 36px; padding: 6px 6px 6px 12px; margin-bottom: 4px; }
+body.flat .stickyOpts { padding: 0 14px 14px; }
+body.flat .qbar { gap: 8px; padding-top: 2px; }
+/* 강도·속도 badge back, neutral (no purple) */
+body.flat.noSteps .famBadge:not(.ghost) { display: block !important; }
+body.flat.noSteps .fam:hover .famBadge.ghost { display: block !important; }
+body.flat .famBadge { top: -8px; left: 12px; padding: 3px 8px; border-radius: 6px; background: #3a3a3a; border: 1px solid #555; color: #e0e0e0; font-size: 10px; box-shadow: none; }
+body.flat .famBadge.ghost { background: #2e2e2e; border-color: #4a4a4a; color: #bdbdbd; }
+body.flat .famBadge.on { background: #2d8ceb; border-color: #6fb1ff; color: #fff; font-weight: 700; box-shadow: none; }
+body.flat .fam.famOn { box-shadow: inset 0 0 0 1px #2d8ceb; }
+body.flat .stepReset { gap: 8px; }
+/* 효과 tab */
+body.flat #tab-fx { padding: 2px 2px 0; }
+body.flat #tab-fx .card { background: #232323; border-radius: 12px; padding: 14px 14px 16px; margin: 0 0 12px; border: 0; }
+body.flat #tab-fx .padHead { margin-bottom: 12px; }
+body.flat #tab-fx .padHead span { font-size: 13.5px; font-weight: 700; color: #ececec; }
+body.flat .favGrid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+body.flat .favGrid .fbtn { padding: 10px 12px; border-radius: 10px; background: #2b2b2b; min-height: 54px; box-sizing: border-box; }
+body.flat .favGrid .fbtn:hover { background: #313131; }
+body.flat #tab-fx .search { height: 34px; padding: 0 12px; border-radius: 8px; margin-bottom: 6px; }
+body.flat .fxRow { padding: 9px 4px; gap: 10px; }
+body.flat .fxIntro { background: #262626; border: 1px solid #333; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; gap: 3px; }
+body.flat .fxIntro em { color: #6fb1ff; }
+body.flat #favGrab, body.flat .favGrab { background: #2d8ceb !important; border-color: #2d8ceb !important; color: #fff !important; border-radius: 8px; padding: 6px 12px; box-shadow: none !important; }
+body.flat #tab-fx > .note { padding: 0 4px; }
+/* 소스 tab */
+.src2.lay .sTop { margin: 12px 12px 0; }
+.src2.lay .sCols { margin-top: 10px; }
+.src2.lay .ssec { margin: 0 12px 12px 2px; padding-bottom: 6px; }
+.src2.lay .sh { padding: 14px 14px 6px; }
+.src2.lay .tiles { gap: 10px; padding: 10px 14px 10px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.src2 .tile { padding: 14px 6px 12px; gap: 9px; }
+.src2.lay .thumbs { gap: 10px; padding: 10px 14px 10px; }
+.src2.lay .sTop .r { padding-left: 16px; padding-right: 16px; min-height: 34px; }
+.src2.lay .sTop .ihd { padding: 12px 16px 8px; margin: 0; border-top: 0; }
+/* 즐겨찾기 thicker yellow outline (jjang) */
+body.flat #pfavSec { box-shadow: inset 0 0 0 2px #7a6630; }
+/* 컬러 매트 colour row: 블랙/화이트 segment + Premiere-style wide swatch + eyedropper */
+.src2 .pcol { display: flex; align-items: center; gap: 10px; }
+.src2 .bwSeg { display: flex; background: #161616; border: 1px solid #2c2c2c; border-radius: 8px; padding: 2px; }
+.src2 .bwSeg button { height: 24px; padding: 0 14px; border-radius: 6px; color: #9a9a9a; font-size: 12px; }
+.src2 .bwSeg button.on { background: #3c3c3c; color: #fff; }
+.src2 .cbig { position: relative; width: 76px; height: 26px; border-radius: 3px; border: 1px solid #555; box-sizing: border-box; cursor: pointer; overflow: hidden; }
+.src2 .cbig input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.src2 .addFx { height: 28px; padding: 0 14px; border-radius: 8px; background: #2b2b2b; color: #e6e6e6; font-size: 12px; }
+.src2 .addFx:hover { background: #343434; }
+.src2 .addFx.busy { opacity: .5; pointer-events: none; }
