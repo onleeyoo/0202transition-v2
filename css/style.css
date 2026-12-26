@@ -1413,3 +1413,10 @@ body.flat .fxActs .qsep { width: 1px; height: 16px; background: #333; margin: 0 
 body.flat .fxActs .qbtn { background: transparent !important; border: 0 !important; height: 28px; padding: 0 8px; color: #cfcfcf; font-size: 12px; }
 body.flat .fxActs .qbtn:hover:not(:disabled) { background: #2a2a2a !important; }
 body.flat .fxActs .qbtn svg { opacity: .8; }
+/* fav3: yellow outline drawn as a real border so the yellow header doesn't cover its top; drag markers yellow */
+body.flat #pfavSec { box-shadow: none !important; border: 2px solid #7a6630; }
+body.flat #pfavSec > .cat { margin: 0 -14px 8px; border-radius: 10px 10px 0 0; }
+body.flat .fbtn.dropL::before, body.flat .fbtn.dropR::after, body.flat #pfavSec .fam.dropL::before, body.flat #pfavSec .fam.dropR::after { background: #d9bf6a !important; }
+body.flat .fbtn.dropL { box-shadow: inset 3px 0 0 #d9bf6a; }
+body.flat .fbtn.dropR { box-shadow: inset -3px 0 0 #d9bf6a; }
+body.flat .isAdm .fbtn.dropL, body.flat .isAdm .fbtn.dropR, body.flat.isAdm .fbtn.dropL, body.flat.isAdm .fbtn.dropR { box-shadow: none; }

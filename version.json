@@ -1,7 +1,7 @@
 {
- "v": "2.1.85",
+ "v": "2.1.86",
  "loader": 1,
- "built": "2026-12-26T10:12Z",
+ "built": "2026-12-26T10:16Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -39,7 +39,7 @@
   "js/source.js": 59781,
   "js/presetedit.js": 51271,
   "js/v2_guard.js": 29674,
-  "css/style.css": 110718,
+  "css/style.css": 111427,
   "css/typer.css": 16369,
   "index.html": 7182,
   "jsx/host_full.jsx": 139295,
