@@ -594,12 +594,12 @@ var T0202 = (function () {
             var c = clip.components[i], mn = String(c.matchName);
             if (/ADBE Time Remapping/i.test(mn)) continue;
             var intrinsic = /ADBE Opacity|ADBE Motion/i.test(mn);
-            var ps = [], kn = [], k0 = Infinity, k1 = -Infinity;
+            var ps = [], kn = [], k0 = Infinity, k1 = -Infinity, kc = 0;
             for (var j = 0; j < c.properties.numItems; j++) {
                 var p = c.properties[j], nm = String(p.displayName || "");
                 if (!nm || nm.charAt(0) === "_" || /Error occurred/i.test(nm)) continue;
                 var kf = false; try { kf = p.isTimeVarying(); } catch (eK) {}
-                if (kf) { try { var kk = p.getKeys(); if (kk && kk.length > 1) { kn.push(q(nm)); k0 = Math.min(k0, kk[0].seconds); k1 = Math.max(k1, kk[kk.length - 1].seconds); } } catch (eKs) {} }
+                if (kf) { try { var kk = p.getKeys(); if (kk && kk.length > 1) { kn.push(q(nm)); kc = Math.max(kc, kk.length); k0 = Math.min(k0, kk[0].seconds); k1 = Math.max(k1, kk[kk.length - 1].seconds); } } catch (eKs) {} }
                 if (intrinsic && !kf) continue;
                 var v; try { v = kf ? p.getValueAtKey(p.getKeys()[0]) : p.getValue(); } catch (e) { continue; }
                 if (typeof v === "boolean") { if (!kf) ps.push('{"j":' + j + ',"n":' + q(nm) + ',"b":' + (v ? 1 : 0) + "}"); }
@@ -609,7 +609,7 @@ var T0202 = (function () {
                 }
             }
             var sp = k1 > k0 ? Math.round((k1 - k0) * 100) / 100 : 0;
-            if (ps.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(String(c.displayName)) + ',"p":[' + ps.join(",") + "]" + (sp && !intrinsic ? ',"sp":' + sp + ',"kn":[' + kn.join(",") + "]" : "") + "}");
+            if (ps.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(String(c.displayName)) + ',"p":[' + ps.join(",") + "]" + (sp && !intrinsic ? ',"sp":' + sp + ',"kc":' + kc + ',"kn":['  + kn.join(",") + "]" : "") + "}");
         }
         return '{"id":' + q(clip.nodeId) + ',"t":' + (sel[0].t + 1) + ',"name":' + q(String(clip.name)) + ',"fx":[' + out.join(",") + "]}";
     }
