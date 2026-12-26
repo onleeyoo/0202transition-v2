@@ -2108,7 +2108,15 @@ var T0202 = (function () {
         try { if (pi && typeof pi.isAdjustmentLayer === "function") adj = pi.isAdjustmentLayer(); } catch (e2) {}
         if (!adj && pi && /^(adjustment layer|\uC870\uC815 \uB808\uC774\uC5B4)/i.test(pi.name)) adj = true;
         if (!adj) return null;
-        var k = "adj";
+        var k = "adj", mns = "";
+        for (var i0 = 0; i0 < clip.components.numItems; i0++) mns += "|" + clip.components[i0].matchName;
+        /* look sources (2026-12-26): adjustment layer + Premiere's own effects */
+        if (/RGB_Split/.test(mns)) return { k: "rgb", path: "" };
+        if (/Wonder_Glow/.test(mns)) return { k: "neon", path: "" };
+        if (/Focus_Blur/.test(mns) && /Hue_Saturation/.test(mns)) return { k: "mini", path: "" };
+        if (/Black & White/.test(mns)) return { k: "bw", path: "" };
+        if (/ADBE Tint/.test(mns) && /Vignette/.test(mns)) return { k: "flash", path: "" };
+        if (/ADBE Tint/.test(mns)) return { k: "movie", path: "" };
         for (var i = 0; i < clip.components.numItems; i++) {
             var mn = clip.components[i].matchName;
             if (/Noise/i.test(mn)) k = "noise";
@@ -2217,6 +2225,7 @@ var T0202 = (function () {
         if (mo) { out.push('"sc":' + Math.round(srcScPct(clip, seqInfo(seq)) * 10) / 10); out.push('"rot":' + Math.round(srcRot(clip) * 10) / 10); }
         if (kd.vr !== undefined) out.push('"var":"' + kd.vr + '"');
         if (kd.cm) out.push('"cm":' + q(kd.cm));
+        if (kd.k === "rgb") { var rs0 = srcComp(clip, /RGB_Split/); if (rs0) out.push('"split":' + srcVal(rs0.properties[2])); }
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
         if (kd.k === "soft") { var gb1 = srcBlurP(clip); if (gb1) { try { out.push('"blur":' + Math.round(Number(gb1.getValue()) / srcSoftK(clip) * 10) / 10); } catch (eS) {} } }
         var tn = srcComp(clip, /Tint/);
@@ -2277,6 +2286,7 @@ var T0202 = (function () {
             else if (o.what === "rot") { var mo2 = srcComp(k, /Motion/), inf2 = seqInfo(seq); if (mo2) { var pc = srcScPct(k, inf2); mo2.properties[4].setValue(Number(v), 1); mo2.properties[1].setValue(pc * srcFill(k, inf2) * srcCover(Number(v), inf2) / 100, 1); } }
             else if (o.what === "tint") { var tn = srcComp(k, /Tint/); if (tn) tn.properties[1].setColorValue(255, v[0], v[1], v[2], 1); }
             else if (o.what === "nz") srcNoiseSet(k, v);
+            else if (o.what === "split") srcSetV(srcComp(k, /RGB_Split/), 2, Number(v));
         }
         if (o.what === "sp") return srcSpeed(seq, kd, list, Number(v) / 100);
         if (o.what === "var") {
@@ -2314,6 +2324,17 @@ var T0202 = (function () {
         p.setValue(fb ? v : Math.round(v * 0.4), 1);
         return "OK";
     }
+    function srcSetC(p, hex) { try { p.setColorValue(255, parseInt(hex.substr(0, 2), 16), parseInt(hex.substr(2, 2), 16), parseInt(hex.substr(4, 2), 16), 1); } catch (e) {} }
+    function srcSetV(c, i, v) { try { if (c) c.properties[i].setValue(v, 1); } catch (e) {} }
+    function srcLookInit(clip, k) {
+        var tn = srcComp(clip, /ADBE Tint/), vg = srcComp(clip, /Vignette/), fb = srcComp(clip, /Focus_Blur/), hs = srcComp(clip, /Hue_Saturation/), wg = srcComp(clip, /Wonder_Glow/), rs = srcComp(clip, /RGB_Split/);
+        if (k === "flash" && tn) { srcSetC(tn.properties[0], "2a1d14"); srcSetC(tn.properties[1], "f4e4c4"); srcSetV(tn, 2, 85); srcSetV(vg, 2, 70); srcSetV(vg, 9, 70); }
+        if (k === "movie" && tn) { srcSetC(tn.properties[0], "0d3a44"); srcSetC(tn.properties[1], "ffb26b"); srcSetV(tn, 2, 30); }
+        if (k === "mini") { srcSetV(fb, 2, 60); srcSetV(fb, 7, 100); srcSetV(fb, 8, 34); srcSetV(fb, 11, 70); srcSetV(fb, 13, 0); srcSetV(hs, 5, 45); }
+        if (k === "neon") { srcSetV(wg, 2, 90); srcSetV(wg, 4, 70); srcSetV(wg, 11, 60); }
+        if (k === "rgb") srcSetV(rs, 2, 8);
+        return "OK|" + k;
+    }
     function srcFxInit(o) {
         var seq = app.project.activeSequence;
         if (!seq) return "ERR|noseq";
@@ -2321,6 +2342,7 @@ var T0202 = (function () {
         if (!kd) return "ERR|nosel";
         var clip = kd.clip;
         if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
+        if (/^(bw|flash|movie|mini|neon|rgb)$/.test(o.k)) return srcLookInit(clip, o.k);
         if (o.k === "soft") {
             var sg = srcComp(clip, /Gaussian|Impact_Blur_FX/); if (!sg) return "ERR|nofx";
             try { if (!/Impact/.test(sg.matchName)) sg.properties[2].setValue(true, 1); } catch (eE) {}
