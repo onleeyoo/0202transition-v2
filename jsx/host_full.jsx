@@ -2287,7 +2287,7 @@ var T0202 = (function () {
             if (!f.exists) return "ERR|file";
             var pi = kd.clip.projectItem;
             try { pi.changeMediaPath(f.fsName, true); } catch (eP) { return "ERR|swap:" + eP; }
-            try { pi.name = f.name; } catch (eN) {}
+            srcNice(pi, f);   /* keep the "(0202)" name after a swap */
             return "OK";
         }
         list = srcGroup(seq, kd);
