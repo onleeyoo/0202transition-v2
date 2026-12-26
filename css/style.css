@@ -1441,3 +1441,5 @@ body.flat .peGrp .pvRow .pv { flex: 1 1 170px; min-height: 28px; }
 /* topgap1: 효과·소스·커뮤니티 get the same black gap under the tabs as 프리셋 (jjang 2026-12-26) */
 body.flat #tab-fx, body.flat #tab-src, body.flat #tab-comm { border-top: 7px solid transparent; }
 body.flat .navSet { padding-bottom: 30px; }
+/* anchor1: 효과 적용 위치 icon always blue (클립 시작 and 재생헤드) */
+body.flat .qtile.qt-anchor .qt-top svg { color: #6fb1ff; }
