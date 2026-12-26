@@ -1205,3 +1205,30 @@ body.flat #pfavSec .fam { background: #1b1e23; }
 .qseg.qtog b::before { content: ""; width: 13px; height: 13px; box-sizing: border-box; border: 1px solid #8a8a8a; border-radius: 2px; background: #161616; flex: none; }
 .qseg.qtog b.on::before { background: #d9d9d9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23161616' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat; border-color: #d9d9d9; }
 .qbar .qbtn svg { opacity: .8; }
+/* side nav layout (jjang 2026-12-26): left categories with eye toggles, right content, fixed value box on top */
+#tab-preset.lay.on { display: grid; grid-template-columns: 132px minmax(0, 1fr); margin: 0 -10px -10px; height: calc(100% + 10px); overflow: hidden; position: relative; }
+#tab-preset.lay > #presetList { overflow-y: auto; padding: 10px 10px 14px; min-height: 0; }
+.pnav, .snav { overflow-y: auto; background: #1e1e1e; border-right: 1px solid #333; padding: 0; min-height: 0; }
+.pnav .sn, .snav .sn { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 5px 4px 5px 10px; line-height: 1.25; box-sizing: border-box; color: #c8c8c8; font-size: 12px; cursor: default; border-bottom: 1px solid #262626; }
+.pnav .sn > svg, .snav .sn > svg { width: 14px; height: 14px; color: #9a9a9a; flex: none; }
+.pnav .sn span, .snav .sn span { flex: 1; min-width: 0; word-break: keep-all; }
+.pnav .sn:hover, .snav .sn:hover { background: #2a2a2a; }
+.pnav .sn.on, .snav .sn.on { background: #333; color: #fff; }
+.pnav .sn.off span, .snav .sn.off span, .pnav .sn.off > svg, .snav .sn.off > svg { opacity: .4; }
+.pnav .vis, .snav .vis { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: #9a9a9a; border-radius: 3px; flex: none; }
+.pnav .vis:hover, .snav .vis:hover { color: #fff; background: #3a3a3a; }
+.pnav .vis svg, .snav .vis svg { width: 15px; height: 15px; }
+.pnav .sn.off .vis, .snav .sn.off .vis { color: #666; }
+#presetList > .sec.navHid { display: none; }
+body.flat #presetList > .sec:first-child { margin-top: 0; }
+/* source tab */
+.pane.src2.lay.on { display: flex; flex-direction: column; height: calc(100% + 20px); min-height: 0; overflow: hidden; padding-bottom: 0; }
+.src2.lay .sTop { flex: none; height: 190px; overflow-y: auto; background: #262626; border-bottom: 1px solid #343434; }
+.src2.lay .sTop .ihd { margin-top: 0; }
+.src2.lay .sEmpty { height: 100%; display: flex; align-items: center; justify-content: center; color: #6a6a6a; font-size: 12px; }
+.src2.lay .sCols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 132px minmax(0, 1fr); }
+.src2.lay .sBody { overflow-y: auto; min-height: 0; padding-bottom: 14px; position: relative; }
+.src2.lay .ssec.hid { display: none; }
+.src2.lay .sh { margin: 0; padding: 8px 12px; background: #2a2a2a; color: #d6d6d6; font-size: 12px; font-weight: 600; }
+.src2.lay .ssec + .ssec { margin-top: 8px; }
+.src2.lay .tiles { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
