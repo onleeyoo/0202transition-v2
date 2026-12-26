@@ -1,7 +1,7 @@
 {
- "v": "2.1.81",
+ "v": "2.1.82",
  "loader": 1,
- "built": "2026-12-26T09:31Z",
+ "built": "2026-12-26T09:47Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -37,9 +37,9 @@
   "js/typer/typer_main.js": 86571,
   "js/typer/typer_mount.js": 12424,
   "js/source.js": 57128,
-  "js/presetedit.js": 46546,
+  "js/presetedit.js": 46042,
   "js/v2_guard.js": 29674,
-  "css/style.css": 103508,
+  "css/style.css": 104732,
   "css/typer.css": 16369,
   "index.html": 7182,
   "jsx/host_full.jsx": 139295,

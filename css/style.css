@@ -1319,3 +1319,17 @@ body.flat .tab[data-tab="curve"] { display: none; }
 /* 즐겨찾기: soft yellow only on the header bar, tiles area stays like other folders (jjang 2026-12-26) */
 body.flat #pfavSec { background: #232323; box-shadow: none; }
 body.flat #pfavSec > .cat { background: #2e2a1c; margin: 0 -10px 8px; padding: 12px 14px 10px; }
+/* 설정 bar tiles (jjang 2026-12-26 A안): 효과 적용 위치 + 모션블러 as equal tiles; 기준점 변경·효과 지우기 unchanged */
+body.flat .qbar { align-items: center; gap: 6px; }
+body.flat .qtile { width: 104px; height: 50px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #2b2b2b; border: 0; border-radius: 10px; color: #d6d6d6; padding: 0 6px; }
+body.flat .qtile:hover { background: #333; }
+body.flat .qt-top { display: flex; align-items: center; gap: 6px; height: 17px; }
+body.flat .qt-top svg { width: 15px; height: 15px; color: #d8d8d8; flex: none; }
+body.flat .qt-top b { font-size: 12.5px; font-weight: 700; color: #f0f0f0; white-space: nowrap; }
+body.flat .qt-cap { font-size: 10.5px; color: #8a8a8a; white-space: nowrap; }
+body.flat .qtile.head .qt-top svg { color: #4b9cff; }
+body.flat .qtile.qt-blur:not(.on) .qt-top b, body.flat .qtile.qt-blur:not(.on) .qt-top svg { color: #8a8a8a; }
+body.flat .qtile.qt-blur.on { box-shadow: inset 0 0 0 1px #3f5d7d; background: #2f343a; }
+body.flat .qtile.qt-blur.on .qt-top svg, body.flat .qtile.qt-blur.on .qt-top b { color: #6fb1ff; }
+/* 즐겨찾기 keeps its yellow outline */
+body.flat #pfavSec { box-shadow: inset 0 0 0 1px #4a4128; }
