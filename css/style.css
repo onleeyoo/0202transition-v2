@@ -1005,3 +1005,52 @@ body.noSteps .famBadge { display: none !important; }
 .peVals .fe-sw.on { background: #2d8ceb; }
 .peVals .fe-sw.on i { left: 14px; background: #fff; }
 .card.folded .peTop { display: none; }
+/* community character editor (admin, 2026-12-26): lies over the room, neutral gray like Premiere's own panels */
+.comm { position: relative; }
+.avOpen { margin-left: auto; width: auto; padding: 4px 10px; border-radius: 3px; border: 1px solid #3a3a3a; background: #2b2b2b; color: #ddd; font-size: 11px; cursor: pointer; }
+.avOpen:hover, .avOpen.on { background: #3d3d3d; color: #fff; }
+.avEd { position: absolute; left: 12px; right: 12px; z-index: 20; display: flex; flex-direction: column; background: #1e1e1e; border: 1px solid #3a3a3a; border-radius: 4px; color: #c8c8c8; overflow: hidden; word-break: keep-all; }
+.avEd.hidden { display: none; }
+.avEd button { font: inherit; cursor: pointer; }
+.avTop { position: relative; flex: none; display: flex; align-items: center; gap: 14px; padding: 12px; }
+.avPrev { flex: none; width: 116px; height: 112px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; background: #141414; border: 1px solid #333; border-radius: 3px; }
+.avPrev .beanSvg { width: 72px; height: 77px; }
+.avSide { flex: 1; min-width: 0; max-width: 260px; display: flex; flex-direction: column; gap: 10px; }
+.avSide label { display: flex; align-items: center; gap: 8px; }
+.avSide label span { flex: none; color: #9a9a9a; font-size: 11px; }
+.avEd input.avNick, .avEd input.avStat { min-width: 0; background: #111; border: 1px solid #3a3a3a; border-radius: 3px; color: #eee; font: inherit; padding: 5px 8px; }
+.avEd input.avNick { flex: 1; width: 100%; }
+.avEd input:focus { outline: none; border-color: #2d8ceb; }
+.avBtns { display: flex; gap: 6px; }
+.avBtns button { flex: 1; padding: 5px 0; text-align: center; border: 1px solid #3a3a3a; border-radius: 3px; background: #2b2b2b; color: #ddd; font-size: 11.5px; }
+.avBtns button:hover { background: #3d3d3d; color: #fff; }
+.avX { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; border: 0; background: none; color: #9a9a9a; font-size: 16px !important; line-height: 22px; text-align: center; }
+.avX:hover { color: #fff; }
+.avTabs { flex: none; display: flex; gap: 2px; margin: 0 12px; padding: 2px; background: #141414; border: 1px solid #333; border-radius: 3px; }
+.avTabs button { flex: 1; min-width: 0; padding: 5px 0; text-align: center; border: 0; border-radius: 2px; background: none; color: #9a9a9a; font-size: 11.5px; white-space: nowrap; }
+.avTabs button.on { background: #3d3d3d; color: #fff; }
+.avBody { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 12px; }
+.avSec { margin: 12px 0 6px; color: #9a9a9a; font-size: 11px; }
+.avSec:first-child { margin-top: 0; }
+.avGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.avGrid button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; height: 88px; padding: 0 2px 6px; border: 1px solid #333; border-radius: 3px; background: #262626; color: #bbb; font-size: 11px; }
+.avGrid button:hover { background: #2c2c2c; border-color: #5a5a5a; }
+.avGrid button.on { outline: 2px solid #2d8ceb; outline-offset: -1px; color: #fff; }
+.avGrid .beanSvg { width: 44px; height: 47px; pointer-events: none; }
+.avEd .beanSvg, .avEd .beanSvg * { animation: none !important; }
+.avCols { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
+.avCols button, .avPick { position: relative; width: 24px; height: 18px; padding: 0; border: 1px solid #666; border-radius: 0; box-sizing: border-box; }
+.avCols button.on, .avPick.on { outline: 2px solid #2d8ceb; outline-offset: 1px; }
+.avPick { overflow: hidden; background: conic-gradient(#f55, #fd5, #5f8, #5cf, #a6f, #f55); cursor: pointer; }
+.avPick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.avList { display: flex; flex-wrap: wrap; gap: 5px; }
+.avList button { width: auto; padding: 5px 10px; border: 1px solid #3a3a3a; border-radius: 3px; background: #262626; color: #ccc; font-size: 11.5px; }
+.avList button:hover { background: #333; color: #fff; }
+.avList button.on { outline: 2px solid #2d8ceb; outline-offset: -1px; color: #fff; }
+.avEd input.avStat { width: 160px; margin-top: 6px; }
+.avEd.avShort .avTop { padding: 6px 12px; }
+.avEd.avShort .avPrev { width: 66px; height: 60px; padding-bottom: 3px; }
+.avEd.avShort .avPrev .beanSvg { width: 38px; height: 41px; }
+.avEd.avShort .avSide { flex-direction: row; max-width: none; padding-right: 22px; }
+.avEd.avShort .avSide label { flex: 1; min-width: 0; }
+.avEd.avShort .avBtns button { padding: 5px 8px; white-space: nowrap; }
