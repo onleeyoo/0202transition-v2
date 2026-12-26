@@ -1074,3 +1074,31 @@ body.noSteps .famBadge { display: none !important; }
 .avGrid button.on em { color: #fff; }
 .avBean { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
 .avGrid em .avBean { width: 9px; height: 9px; vertical-align: -1px; margin-right: 2px; }
+/* ---- flat skin (admin, 2026-12-26 jjang: BadFX처럼 심플하게). body.flat is set by presetedit.js ---- */
+body.flat { --card: #1e1e1e; --card2: #171717; }
+body.flat, body.flat header, body.flat #presetTop { background: #1e1e1e; }
+body.flat header { border-bottom: 1px solid #2c2c2c; }
+body.flat main { padding: 0 10px 10px; }
+body.flat #presetTop { padding: 0 10px; }
+body.flat .card, body.flat .sec { background: transparent; border-radius: 0; border: 0; border-bottom: 1px solid #2c2c2c; margin: 0; padding: 4px 2px 12px; box-shadow: none; }
+body.flat .stickyOpts { box-shadow: 0 6px 8px -6px rgba(0,0,0,.6); background: #1e1e1e; }
+body.flat .sec .cat { padding: 10px 0 8px; }
+body.flat .sec .cat h3, body.flat .card h3, body.flat .optFold b { font-size: 12.5px; font-weight: 600; color: #cfcfcf; }
+body.flat .sec .cat span { display: none; }
+body.flat .chev { width: 7px; height: 7px; border-width: 1.5px; border-color: #8a8a8a; }
+body.flat .when { color: #8a8a8a; font-weight: 500; font-size: 11.5px; }
+body.flat .famList { gap: 4px; row-gap: 4px; } body.flat .famList + .famList { margin-top: 4px; }
+body.flat .fam { background: #161616; border-radius: 3px; box-shadow: none; }
+body.flat .fam:hover { background: #222; }
+body.flat .fname small, body.flat .fname i { display: none; }
+body.flat .fname b { color: #d8d8d8; font-weight: 500; }
+body.flat .vbtn { background: transparent; border: 1px solid #333; border-radius: 3px; }
+body.flat .vbtn:hover { background: #2a2a2a; border-color: #4a4a4a; }
+body.flat .seg { border-radius: 3px; background: #141414; }
+body.flat .seg button { border-radius: 2px; }
+body.flat .seg button.on { box-shadow: none; }
+body.flat .zaBtn, body.flat .fbtn, body.flat .pbtn, body.flat .secondary, body.flat .primary, body.flat .search { border-radius: 3px; }
+body.flat .zaBtn { background: transparent; border-color: #333; }
+body.flat .tab.on { border-bottom-color: #4b9cff; color: #fff; }
+body.flat .famBadge { border-radius: 3px; }
+body.flat ::-webkit-scrollbar-thumb { background: #3a3a3a; border-color: #1e1e1e; }
