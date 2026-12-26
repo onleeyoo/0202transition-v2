@@ -2067,7 +2067,7 @@ var T0202 = (function () {
         try { pi = clip.projectItem; } catch (e0) {}
         if (pi) { try { path = pi.getMediaPath() || ""; } catch (e1) {} }
         nm = path.replace(/^.*[\\\/]/, "");
-        if (pi && !path) { var cmM = /^0202 \uCEEC\uB7EC \uB9E4\uD2B8 (#[0-9a-f]{6})$/i.exec(pi.name); if (cmM) return { k: "matte", path: "", cm: cmM[1].toLowerCase() }; }
+        if (pi && !path) { var cmM = /^(?:0202 )?\uCEEC\uB7EC \uB9E4\uD2B8 (#[0-9a-f]{6})$/i.exec(pi.name); if (cmM) return { k: "matte", path: "", cm: cmM[1].toLowerCase() }; }
         var m = /^0202src_([a-z0-9]+)(?:-([a-z]\d))?\./i.exec(nm);   /* -x2 / -x3 = more snow or rain, -s2 / -s3 = smaller bokeh */
         if (m) return { k: m[1].toLowerCase(), path: path, vr: m[2] ? m[2].toLowerCase() : "" };
         m = /^0202_([a-z0-9]+)_/i.exec(nm);
@@ -2255,6 +2255,7 @@ var T0202 = (function () {
             if (!it2) { app.project.importFiles([af.fsName], true, bin, false); for (b2 = bin.children.numItems - 1; b2 >= 0 && !it2; b2--) { try { if (new File(bin.children[b2].getMediaPath()).fsName === af.fsName) it2 = bin.children[b2]; } catch (eM2) {} } }
             if (!it2) return "ERR|import";
             try { if (it2.isOffline()) it2.changeMediaPath(af.fsName, true); } catch (eOf) {}
+            srcNice(it2, af);
             var sp0 = 1; try { app.enableQE(); var q0 = srcQe(seq, kd.t, kd.clip); if (q0 && q0.speed) sp0 = Number(q0.speed) || 1; } catch (eQ) {}
             return srcSpeed(seq, kd, list, sp0, it2);
         }
@@ -2348,6 +2349,14 @@ var T0202 = (function () {
             } catch (e3) {}
         }
     }
+    /* jjang 2026-12-26: sources 0202 made itself are named "src_paper(0202)" / "cine(0202)" in the project and on the timeline
+       (the panel still recognises them by file name, so renaming the item changes nothing else) */
+    function srcNice(item, f) {
+        var nm = String(f.name), m = /^0202src_(.+)\.[a-z0-9]+$/i.exec(nm), out = null;
+        if (m) out = "src_" + m[1] + "(0202)";
+        else { m = /^0202_([a-z0-9]+)_/i.exec(nm); if (m) out = m[1] + "(0202)"; }
+        if (out && item && item.name !== out) { try { item.name = out; } catch (e) {} }
+    }
     /* place library media / PNG; video shorter than the span is laid end to end */
     function srcPut(o) {
         var seq = app.project.activeSequence;
@@ -2367,6 +2376,7 @@ var T0202 = (function () {
         }
         if (!item) return "ERR|import";
         try { if (item.isOffline()) item.changeMediaPath(f.fsName, true); } catch (eOf) {}   /* the file was deleted and fetched again */
+        srcNice(item, f);
         var tr = seq.videoTracks[tk.t], pos = rg.st, first = null, last = null, guard = 0;
         while (pos < rg.en - info.tpf / 2 && guard++ < 60) {
             var tm = new Time(); tm.ticks = String(pos);
@@ -2436,7 +2446,7 @@ var T0202 = (function () {
     /* real Premiere Color Matte (jjang 2026-12-26: "이미지말고 실제 프리미어 컬러매트"). Scripting can't make one,
        so import a tiny FCP XML whose one clip is a Color generator; Premiere brings it in as a Color Matte item.
        One project item per colour, named "0202 컬러 매트 #rrggbb"; the XML's sequence is deleted. */
-    var CM_NAME = "0202 \uCEEC\uB7EC \uB9E4\uD2B8 ";
+    var CM_NAME = "\uCEEC\uB7EC \uB9E4\uD2B8 ";   /* jjang 2026-12-26: Premiere's own items carry no "0202" */
     function cmFind(item, nm) {
         for (var i = 0; i < item.children.numItems; i++) {
             var it = item.children[i];
