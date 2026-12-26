@@ -1232,3 +1232,39 @@ body.flat #presetList > .sec:first-child { margin-top: 0; }
 .src2.lay .sh { margin: 0; padding: 8px 12px; background: #2a2a2a; color: #d6d6d6; font-size: 12px; font-weight: 600; }
 .src2.lay .ssec + .ssec { margin-top: 8px; }
 .src2.lay .tiles { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+/* round skin (jjang 2026-12-26 "둥글한 느낌은 유지") — keeps the new layout, brings back the public build's rounded cards and buttons */
+body.flat { --card: #262626; --card2: #2e2e2e; }
+body.flat, body.flat header, body.flat #presetTop, body.flat main { background: #1b1b1b; }
+body.flat .sec { background: #232323; border: 0; border-radius: 12px; margin: 0 0 10px; padding: 0 10px 12px; overflow: hidden; }
+body.flat .sec .cat { background: transparent; margin: 0 -10px 4px; padding: 12px 14px 8px; border: 0; }
+body.flat .sec .cat::after, body.flat .sec .cat::before { display: none; }
+body.flat .sec .cat h3 { font-size: 13.5px; font-weight: 700; color: #ececec; }
+body.flat .stickyOpts { background: #232323; border: 0; border-radius: 12px; margin: 10px 0 8px; box-shadow: none; }
+body.flat #pfavSec { background: #232323; border: 0; border-radius: 12px; }
+body.flat .fam { background: #2b2b2b; border-radius: 10px; }
+body.flat .fam:hover { background: #313131; }
+body.flat .fname b { font-weight: 600; color: #e6e6e6; }
+body.flat .vbtn { background: #383838; border: 1px solid transparent; border-radius: 8px; }
+body.flat .vbtn:hover { background: #444; border-color: transparent; }
+body.flat .seg, body.flat .qseg:not(.qtog) { border-radius: 8px; background: #161616; border-color: #2c2c2c; }
+body.flat .seg button, body.flat .qseg:not(.qtog) b { border-radius: 6px; }
+body.flat .qbtn, body.flat .zaBtn, body.flat .fbtn, body.flat .pbtn, body.flat .secondary, body.flat .primary, body.flat .search, body.flat .famBadge, body.flat .pcv { border-radius: 8px; }
+body.flat .cvPop { border-radius: 10px; }
+body.flat .cvPop button, body.flat .cvPop .cbtn { border-radius: 7px; }
+body.flat .qseg.qtog b::before { border-radius: 4px; }
+/* side nav: rounded rows on a soft panel */
+#tab-preset.lay > #presetList { padding: 10px 10px 14px 8px; }
+.pnav, .snav { background: #1b1b1b; border-right: 0; padding: 10px 0 10px 8px; }
+.pnav .sn, .snav .sn { border-bottom: 0; border-radius: 9px; margin-bottom: 2px; }
+.pnav .sn.on, .snav .sn.on { background: #2e2e2e; }
+.pnav .vis, .snav .vis { border-radius: 6px; }
+/* source tab */
+.src2.lay .sTop { background: #232323; border-bottom: 0; border-radius: 12px; margin: 10px 10px 0; }
+.src2.lay .sCols { margin-top: 8px; }
+.src2.lay .ssec { background: #232323; border-radius: 12px; margin: 0 10px 10px 2px; overflow: hidden; }
+.src2.lay .ssec + .ssec { margin-top: 0; }
+.src2.lay .sh { background: transparent; padding: 12px 12px 4px; font-size: 13.5px; font-weight: 700; color: #ececec; }
+.src2.lay .sBody { padding-top: 0; }
+.src2 .tile { border: 0; background: #2b2b2b; border-radius: 10px; }
+.src2 .tile:hover { background: #313131; }
+.src2 .th i { border-radius: 9px; }
