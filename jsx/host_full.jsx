@@ -2418,6 +2418,11 @@ var T0202 = (function () {
         if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
         if (/^(bw|flash|movie|mini|neon|rgb|ht)$/.test(o.k)) return srcLookInit(clip, o.k);
         if (o.k === "fish") return srcFishSet(clip, o.v || 100);
+        if (o.k === "winblur") {   /* 비 유리창: the scene behind the glass, out of focus */
+            var wg0 = srcComp(clip, /Gaussian|Impact_Blur_FX/); if (!wg0) return "ERR|nofx";
+            try { if (!/Impact/.test(wg0.matchName)) wg0.properties[2].setValue(true, 1); } catch (eW) {}
+            srcSoftSet(clip, 35); return "OK|winblur";
+        }
         if (o.k === "soft") {
             var sg = srcComp(clip, /Gaussian|Impact_Blur_FX/); if (!sg) return "ERR|nofx";
             try { if (!/Impact/.test(sg.matchName)) sg.properties[2].setValue(true, 1); } catch (eE) {}
