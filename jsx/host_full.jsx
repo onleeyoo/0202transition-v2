@@ -1799,6 +1799,16 @@ var T0202 = (function () {
             for (var i = 0; i < sel.length; i++) { st = Math.min(st, Number(sel[i].clip.start.ticks)); en = Math.max(en, Number(sel[i].clip.end.ticks)); ref = Math.max(ref, sel[i].t); }
         } else {
             st = Number(seq.getPlayerPosition().ticks);
+            /* 2.1.127 (jjang "소스에도 … 클립 적용위치 … 프리셋과 동기화"): 클립 시작 = start of the selected clip, else of the top clip under the playhead */
+            if (o.cs) {
+                var cs = -1;
+                if (sel.length) { cs = Infinity; for (var c0 = 0; c0 < sel.length; c0++) cs = Math.min(cs, Number(sel[c0].clip.start.ticks)); }
+                else for (var t0 = seq.videoTracks.numTracks - 1; t0 >= 0 && cs < 0; t0--) {
+                    var cl0 = seq.videoTracks[t0].clips;
+                    for (var c1 = 0; c1 < cl0.numItems; c1++) { var k0 = cl0[c1]; if (Number(k0.start.ticks) <= st && Number(k0.end.ticks) > st && !/\(0202\)$/.test(k0.name)) { cs = Number(k0.start.ticks); break; } }
+                }
+                if (cs >= 0 && cs < Infinity) st = cs;
+            }
             st = Math.round(st / info.tpf) * info.tpf;
             en = st + Math.round((Number(o.sec) || 3) * info.fps) * info.tpf;
         }
@@ -2124,6 +2134,7 @@ var T0202 = (function () {
         for (var i0 = 0; i0 < clip.components.numItems; i0++) mns += "|" + clip.components[i0].matchName;
         /* look sources (2026-12-26): adjustment layer + Premiere's own effects */
         if (/Spherize/.test(mns)) return { k: "fish", path: "" };   /* 어안렌즈 (2026-12-29) */
+        if (/Unsharp/.test(mns) && /ADBE Tint/.test(mns)) return { k: "ht", path: "" };   /* 하프톤 (2026-12-29) */
         if (/RGB_Split/.test(mns)) return { k: "rgb", path: "" };
         if (/Wonder_Glow/.test(mns)) return { k: "neon", path: "" };
         if (/Focus_Blur/.test(mns) && /Hue_Saturation/.test(mns)) return { k: "mini", path: "" };
@@ -2257,8 +2268,11 @@ var T0202 = (function () {
         } catch (e) {}
         return 100;
     }
-    function srcFit(k, info) {
-        var f = srcFill(k, info); if (Math.abs(f - 100) < 0.5) return;
+    function srcFit(k, info, fit) {
+        var f = srcFill(k, info);
+        /* 2.1.127 (jjang): 숏폼 안전영역 fits the frame's height, 롱폼 가이드 its width (no crop of the guide itself) */
+        if (fit === "h" || fit === "w") try { var mm = k.projectItem.getProjectMetadata().match(/VideoInfo>\s*(\d+)\s*x\s*(\d+)/); if (mm && +mm[1] && +mm[2]) f = (fit === "h" ? info.h / +mm[2] : info.w / +mm[1]) * 100; } catch (eF) {}
+        if (Math.abs(f - 100) < 0.5) return;
         var mo = srcComp(k, /Motion/); if (mo) try { mo.properties[1].setValue(f, 1); } catch (e) {}
     }
     /* extra scale so a layer turned by rot degrees still covers the whole frame */
@@ -2280,6 +2294,7 @@ var T0202 = (function () {
         if (kd.vr !== undefined) out.push('"var":"' + kd.vr + '"');
         if (kd.cm) out.push('"cm":' + q(kd.cm));
         if (kd.k === "fish") { var sz0 = srcComp(clip, /Spherize/); if (sz0) { try { out.push('"bulge":' + Math.round(Number(sz0.properties[0].getValue()) / srcFishBase() * 1000) / 10); } catch (eF) {} } }
+        if (kd.k === "ht") { var us0 = srcComp(clip, /Unsharp/); if (us0) out.push('"sharp":' + srcVal(us0.properties[1])); }
         if (kd.k === "rgb") { var rs0 = srcComp(clip, /RGB_Split/); if (rs0) out.push('"split":' + srcVal(rs0.properties[2])); }
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
         if (kd.k === "soft") { var gb1 = srcBlurP(clip); if (gb1) { try { out.push('"blur":' + Math.round(Number(gb1.getValue()) / srcSoftK(clip) * 10) / 10); } catch (eS) {} } }
@@ -2344,6 +2359,7 @@ var T0202 = (function () {
             else if (o.what === "tint") { var tn = srcComp(k, /Tint/); if (tn) tn.properties[1].setColorValue(255, v[0], v[1], v[2], 1); }
             else if (o.what === "nz") srcNoiseSet(k, v);
             else if (o.what === "split") srcSetV(srcComp(k, /RGB_Split/), 2, Number(v));
+            else if (o.what === "sharp") srcSetV(srcComp(k, /Unsharp/), 1, Number(v));
         }
         if (o.what === "sp") return srcSpeed(seq, kd, list, Number(v) / 100);
         if (o.what === "var") {
@@ -2387,9 +2403,10 @@ var T0202 = (function () {
         var tn = srcComp(clip, /ADBE Tint/), vg = srcComp(clip, /Vignette/), fb = srcComp(clip, /Focus_Blur/), hs = srcComp(clip, /Hue_Saturation/), wg = srcComp(clip, /Wonder_Glow/), rs = srcComp(clip, /RGB_Split/);
         if (k === "flash" && tn) { srcSetC(tn.properties[0], "2a1d14"); srcSetC(tn.properties[1], "f4e4c4"); srcSetV(tn, 2, 85); srcSetV(vg, 2, 70); srcSetV(vg, 9, 70); }
         if (k === "movie" && tn) { srcSetC(tn.properties[0], "0d3a44"); srcSetC(tn.properties[1], "ffb26b"); srcSetV(tn, 2, 30); }
-        if (k === "mini") { srcSetV(fb, 2, 60); srcSetV(fb, 7, 100); srcSetV(fb, 8, 34); srcSetV(fb, 11, 70); srcSetV(fb, 13, 0); srcSetV(hs, 5, 45); }
+        if (k === "mini") { srcSetV(fb, 2, 60); srcSetV(fb, 7, 100); srcSetV(fb, 8, 34); srcSetV(fb, 11, 70); srcSetV(fb, 13, 0); srcSetV(hs, 5, 30); }
         if (k === "neon") { srcSetV(wg, 2, 90); srcSetV(wg, 4, 70); srcSetV(wg, 11, 60); }
         if (k === "rgb") srcSetV(rs, 2, 8);
+        if (k === "ht") { var us = srcComp(clip, /Unsharp/); srcSetV(us, 1, 300); srcSetV(us, 2, 2); srcSetV(us, 3, 0); }
         return "OK|" + k;
     }
     function srcFxInit(o) {
@@ -2399,7 +2416,7 @@ var T0202 = (function () {
         if (!kd) return "ERR|nosel";
         var clip = kd.clip;
         if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
-        if (/^(bw|flash|movie|mini|neon|rgb)$/.test(o.k)) return srcLookInit(clip, o.k);
+        if (/^(bw|flash|movie|mini|neon|rgb|ht)$/.test(o.k)) return srcLookInit(clip, o.k);
         if (o.k === "fish") return srcFishSet(clip, o.v || 100);
         if (o.k === "soft") {
             var sg = srcComp(clip, /Gaussian|Impact_Blur_FX/); if (!sg) return "ERR|nofx";
@@ -2503,7 +2520,7 @@ var T0202 = (function () {
             var k = null;
             for (var c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - pos) < info.tpf / 2) k = tr.clips[c];
             if (!k) break;
-            srcFit(k, info);
+            srcFit(k, info, o.fit);
             if (o.blend) srcBlend(k, o.blend);
             if (o.op !== undefined && o.op !== null) { var op = srcComp(k, /Opacity/); if (op) try { op.properties[0].setValue(Number(o.op), 1); } catch (eO) {} }
             if (!first) first = k;
