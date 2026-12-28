@@ -2134,7 +2134,9 @@ var T0202 = (function () {
         for (var i0 = 0; i0 < clip.components.numItems; i0++) mns += "|" + clip.components[i0].matchName;
         /* look sources (2026-12-26): adjustment layer + Premiere's own effects */
         if (/Spherize/.test(mns)) return { k: "fish", path: "" };   /* 어안렌즈 (2026-12-29) */
-        if (/Unsharp/.test(mns) && /ADBE Tint/.test(mns)) return { k: "ht", path: "" };   /* 하프톤 (2026-12-29) */
+        if (/Unsharp/.test(mns) && /ADBE Tint/.test(mns)) return { k: "ht", path: "" };
+        if (/ADBE Posterize/.test(mns) && /ADBE Tint/.test(mns)) return { k: "htink", path: "" };   /* 하프톤 (2.1.129) */
+        if (/Black & White/.test(mns) && /Brightness & Contrast/.test(mns)) return { k: "htbw", path: "" };   /* 하프톤 (2026-12-29) */
         if (/RGB_Split/.test(mns)) return { k: "rgb", path: "" };
         if (/Wonder_Glow/.test(mns)) return { k: "neon", path: "" };
         if (/Focus_Blur/.test(mns) && /Hue_Saturation/.test(mns)) return { k: "mini", path: "" };
@@ -2406,6 +2408,8 @@ var T0202 = (function () {
         if (k === "mini") { srcSetV(fb, 2, 60); srcSetV(fb, 7, 100); srcSetV(fb, 8, 34); srcSetV(fb, 11, 70); srcSetV(fb, 13, 0); srcSetV(hs, 5, 30); }
         if (k === "neon") { srcSetV(wg, 2, 90); srcSetV(wg, 4, 70); srcSetV(wg, 11, 60); }
         if (k === "rgb") srcSetV(rs, 2, 8);
+        if (k === "htink") { var pz = srcComp(clip, /ADBE Posterize/); srcSetV(pz, 0, 2); if (tn) { srcSetC(tn.properties[0], "17171a"); srcSetC(tn.properties[1], "ebe4d2"); srcSetV(tn, 2, 100); } }
+        if (k === "htbw") { var bc = srcComp(clip, /Brightness & Contrast/); srcSetV(bc, 0, 12); srcSetV(bc, 1, 15); }
         if (k === "ht") { var us = srcComp(clip, /Unsharp/); srcSetV(us, 1, 300); srcSetV(us, 2, 2); srcSetV(us, 3, 0); }
         return "OK|" + k;
     }
@@ -2416,7 +2420,7 @@ var T0202 = (function () {
         if (!kd) return "ERR|nosel";
         var clip = kd.clip;
         if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
-        if (/^(bw|flash|movie|mini|neon|rgb|ht)$/.test(o.k)) return srcLookInit(clip, o.k);
+        if (/^(bw|flash|movie|mini|neon|rgb|ht|htink|htbw)$/.test(o.k)) return srcLookInit(clip, o.k);
         if (o.k === "fish") return srcFishSet(clip, o.v || 100);
         if (o.k === "winblur") {   /* 비 유리창: the scene behind the glass, out of focus */
             var wg0 = srcComp(clip, /Gaussian|Impact_Blur_FX/); if (!wg0) return "ERR|nofx";
