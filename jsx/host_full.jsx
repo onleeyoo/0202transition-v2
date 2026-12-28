@@ -2211,6 +2211,7 @@ var T0202 = (function () {
                 /* 하프톤 = 3 layers: 소스 삭제 takes all of them */
                 var kk = srcKindOf(k), grp = [];
                 if (kk && /^(htdot|htbw|htpap)$/.test(kk.k)) grp = srcHtOver(seq, k, "htbw").concat(srcHtOver(seq, k, "htpap"), srcHtOver(seq, k, "htdot"));
+                if (kk) { kk.clip = k; kk.t = t; var gq = srcGrp(seq, kk); if (gq) for (var gm in gq.m) grp.push({ clip: gq.m[gm] }); }
                 for (var g = 0; g < grp.length; g++) { if (grp[g].clip.nodeId === id) continue; try { grp[g].clip.remove(false, false); n++; } catch (eG) {} }
                 try { k.remove(false, false); n++; } catch (e) {}
                 return "OK|" + n;
@@ -2307,6 +2308,29 @@ var T0202 = (function () {
         }
         return out;
     }
+    /* 2.1.135: old film / rain window = one box for the whole stack. Returns {g, m: {kind: clip}} or null */
+    function srcGrp(seq, kd) {
+        if (!kd || !/^(dust|scratch2|grain3|movie|bw|winrain|dreamy)$/.test(kd.k)) return null;
+        var st = Number(kd.clip.start.ticks), m = {}, n = 0;
+        for (var t = 0; t < seq.videoTracks.numTracks; t++) {
+            var tr = seq.videoTracks[t];
+            for (var c = 0; c < tr.clips.numItems; c++) {
+                var k = tr.clips[c];
+                if (Math.abs(Number(k.start.ticks) - st) > 1000) continue;
+                var kk = srcKindOf(k); if (!kk || m[kk.k]) continue;
+                m[kk.k] = k;
+            }
+        }
+        if (m.winrain && m.dreamy && /^(winrain|dreamy)$/.test(kd.k)) return { g: "rainwinG", m: { winrain: m.winrain, blur: m.dreamy } };
+        if (/^(winrain|dreamy)$/.test(kd.k)) return null;
+        var all = ["dust", "scratch2", "grain3"], f = [], fi;
+        for (fi = 0; fi < all.length; fi++) if (m[all[fi]]) f.push(all[fi]);
+        if (f.length < 2 || !(m.movie || m.bw)) return null;
+        var o = { g: m.bw ? "oldfilmbwG" : "oldfilmG", m: {} };
+        for (fi = 0; fi < f.length; fi++) o.m[f[fi]] = m[f[fi]];
+        if (m.bw) o.m.bw = m.bw; else o.m.movie = m.movie;
+        return o;
+    }
     function srcHtHub(seq, kd) {
         if (!kd || !/^(htbw|htpap)$/.test(kd.k)) return kd;
         var d = srcHtOver(seq, kd.clip, "htdot");
@@ -2317,6 +2341,15 @@ var T0202 = (function () {
         if (!seq) return "{}";
         var kd = srcHtHub(seq, srcPick(seq));
         if (!kd) return "{}";
+        var gp = srcGrp(seq, kd);
+        if (gp) {
+            var go = ['"k":' + q(gp.g), '"t":' + (kd.t + 1), '"id":' + q(kd.clip.nodeId), '"path":""'];
+            for (var gk in gp.m) {
+                if (gk === "blur") { var bp = srcBlurP(gp.m.blur); if (bp) { try { go.push('"g_blur":' + Math.round(Number(bp.getValue()) / srcSoftK(gp.m.blur) * 10) / 10); } catch (eB) {} } continue; }
+                var gop = srcComp(gp.m[gk], /Opacity/); if (gop) go.push('"g_' + gk + '":' + srcVal(gop.properties[0]));
+            }
+            return "{" + go.join(",") + "}";
+        }
         var clip = kd.clip, out = ['"k":' + q(kd.k), '"t":' + (kd.t + 1), '"id":' + q(clip.nodeId), '"path":' + q(kd.path)];
         var op = srcComp(clip, /Opacity/), mo = srcComp(clip, /Motion/);
         if (op) { out.push('"op":' + srcVal(op.properties[0])); out.push('"bl":' + srcVal(op.properties[1])); }
@@ -2361,6 +2394,24 @@ var T0202 = (function () {
         var kd = srcHtHub(seq, srcPick(seq));
         if (!kd) return "ERR|nosel";
         var v = o.v, i, list;
+        if (/^g_/.test(String(o.what))) {
+            var gp = srcGrp(seq, kd), gk = String(o.what).slice(2), gc = gp && gp.m[gk];
+            if (!gc) return "ERR|nosel";
+            if (gk === "blur") return srcSoftSet(gc, Number(v));
+            /* the layer may be tiled (loops): every clip of the same file inside the selected span */
+            var gpth = ""; try { gpth = gc.projectItem.getMediaPath(); } catch (eGp) {}
+            var g0 = Number(gc.start.ticks), g1 = Number(kd.clip.end.ticks), gn = 0;
+            for (var gt = 0; gt < seq.videoTracks.numTracks; gt++) {
+                var gtr = seq.videoTracks[gt];
+                for (var gi = 0; gi < gtr.clips.numItems; gi++) {
+                    var gx = gtr.clips[gi], gs = Number(gx.start.ticks);
+                    if (gx.nodeId !== gc.nodeId && (!gpth || gs < g0 - 1000 || gs >= g1)) continue;
+                    if (gx.nodeId !== gc.nodeId) { var gxp = ""; try { gxp = gx.projectItem.getMediaPath(); } catch (eGx) {} if (gxp !== gpth) continue; }
+                    var gop = srcComp(gx, /Opacity/); if (gop) { gop.properties[0].setValue(Number(v), 1); gn++; }
+                }
+            }
+            return "OK|" + gn;
+        }
         if (o.what === "bulge" && kd.k === "fish") return srcFishSet(kd.clip, Number(v));
         if (o.what === "fishsync") return srcFishSync(seq, kd.clip, v);
         if (o.what === "cm") return cmSwap(seq, kd, v, o.dir ? decodeURIComponent(o.dir) : "");
