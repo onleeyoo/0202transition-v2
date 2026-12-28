@@ -2166,6 +2166,25 @@ var T0202 = (function () {
         try { c.properties[0].setValue(Math.round(srcFishBase() * Number(v) / 100), 1); } catch (e) { return "ERR|" + e; }
         return "OK";
     }
+    /* the lens frame moved or resized: move / scale every Spherize under the same span with it */
+    function srcFishSync(seq, mask, v) {
+        var st = Number(mask.start.ticks), en = Number(mask.end.ticks), n = 0;
+        for (var t = 0; t < seq.videoTracks.numTracks; t++) {
+            var tr = seq.videoTracks[t];
+            for (var c = 0; c < tr.clips.numItems; c++) {
+                var k = tr.clips[c];
+                if (Number(k.end.ticks) <= st || Number(k.start.ticks) >= en) continue;
+                var sp = srcComp(k, /Spherize/); if (!sp) continue;
+                try {
+                    var r0 = Number(sp.properties[0].getValue()) || srcFishBase();
+                    sp.properties[0].setValue(Math.round(r0 * Number(v.s) / (Number(v.os) || 100)), 1);
+                    sp.properties[1].setValue([0.5 + Number(v.x) / 100, 0.5 + Number(v.y) / 100], 1);
+                    n++;
+                } catch (e) {}
+            }
+        }
+        return "OK|" + n;
+    }
     /* 소스 지우기 (jjang 2026-12-29 "소스도 프리셋처럼 지울 수 있도록"): remove the selected source clip */
     function srcDel(o) {
         var seq = app.project.activeSequence; if (!seq) return "ERR|noseq";
@@ -2297,6 +2316,7 @@ var T0202 = (function () {
         if (!kd) return "ERR|nosel";
         var v = o.v, i, list;
         if (o.what === "bulge" && kd.k === "fish") return srcFishSet(kd.clip, Number(v));
+        if (o.what === "fishsync") return srcFishSync(seq, kd.clip, v);
         if (o.what === "cm") return cmSwap(seq, kd, v, o.dir ? decodeURIComponent(o.dir) : "");
         if (o.what === "blur" && kd.k === "soft") return srcSoftSet(kd.clip, v);
         if ((o.what === "blur" || o.what === "focus") && kd.k === "dreamy") return srcDreamSet(kd.clip, o.what, Number(v));
