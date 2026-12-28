@@ -2123,6 +2123,7 @@ var T0202 = (function () {
         var k = "adj", mns = "";
         for (var i0 = 0; i0 < clip.components.numItems; i0++) mns += "|" + clip.components[i0].matchName;
         /* look sources (2026-12-26): adjustment layer + Premiere's own effects */
+        if (/Spherize/.test(mns)) return { k: "fish", path: "" };   /* 어안렌즈 (2026-12-29) */
         if (/RGB_Split/.test(mns)) return { k: "rgb", path: "" };
         if (/Wonder_Glow/.test(mns)) return { k: "neon", path: "" };
         if (/Focus_Blur/.test(mns) && /Hue_Saturation/.test(mns)) return { k: "mini", path: "" };
@@ -2153,6 +2154,28 @@ var T0202 = (function () {
         var p = srcBlurP(clip); if (!p) return "ERR|nofx";
         try { p.setValue(Math.round(Number(v) * srcSoftK(clip) * 10) / 10, 1); } catch (e) { return "ERR|" + e; }
         return "OK";
+    }
+    /* 어안렌즈: Spherize radius = half the short side at 100 % (the round mask PNG sits on top) */
+    function srcFishBase() {
+        var sq = app.project.activeSequence, m = 1080;
+        try { m = Math.min(Number(sq.frameSizeVertical), Number(sq.frameSizeHorizontal)) || 1080; } catch (e) {}
+        return m / 2;
+    }
+    function srcFishSet(clip, v) {
+        var c = srcComp(clip, /Spherize/); if (!c) return "ERR|nofx";
+        try { c.properties[0].setValue(Math.round(srcFishBase() * Number(v) / 100), 1); } catch (e) { return "ERR|" + e; }
+        return "OK";
+    }
+    /* 소스 지우기 (jjang 2026-12-29 "소스도 프리셋처럼 지울 수 있도록"): remove the selected source clip */
+    function srcDel(o) {
+        var seq = app.project.activeSequence; if (!seq) return "ERR|noseq";
+        var id = o && o.id ? String(o.id) : "", n = 0;
+        if (!id) { var kd = srcPick(seq); if (!kd) return "ERR|nosel"; id = kd.clip.nodeId; }
+        for (var t = seq.videoTracks.numTracks - 1; t >= 0; t--) {
+            var tr = seq.videoTracks[t];
+            for (var c = tr.clips.numItems - 1; c >= 0; c--) { var k = tr.clips[c]; if (k.nodeId === id) { try { k.remove(false, false); n++; } catch (e) {} } }
+        }
+        return n ? "OK|" + n : "ERR|nosel";
     }
     function srcComp(clip, re) {
         for (var i = 0; i < clip.components.numItems; i++) if (re.test(clip.components[i].matchName)) return clip.components[i];
@@ -2237,6 +2260,7 @@ var T0202 = (function () {
         if (mo) { out.push('"sc":' + Math.round(srcScPct(clip, seqInfo(seq)) * 10) / 10); out.push('"rot":' + Math.round(srcRot(clip) * 10) / 10); }
         if (kd.vr !== undefined) out.push('"var":"' + kd.vr + '"');
         if (kd.cm) out.push('"cm":' + q(kd.cm));
+        if (kd.k === "fish") { var sz0 = srcComp(clip, /Spherize/); if (sz0) { try { out.push('"bulge":' + Math.round(Number(sz0.properties[0].getValue()) / srcFishBase() * 1000) / 10); } catch (eF) {} } }
         if (kd.k === "rgb") { var rs0 = srcComp(clip, /RGB_Split/); if (rs0) out.push('"split":' + srcVal(rs0.properties[2])); }
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
         if (kd.k === "soft") { var gb1 = srcBlurP(clip); if (gb1) { try { out.push('"blur":' + Math.round(Number(gb1.getValue()) / srcSoftK(clip) * 10) / 10); } catch (eS) {} } }
@@ -2272,6 +2296,7 @@ var T0202 = (function () {
         var kd = srcPick(seq);
         if (!kd) return "ERR|nosel";
         var v = o.v, i, list;
+        if (o.what === "bulge" && kd.k === "fish") return srcFishSet(kd.clip, Number(v));
         if (o.what === "cm") return cmSwap(seq, kd, v, o.dir ? decodeURIComponent(o.dir) : "");
         if (o.what === "blur" && kd.k === "soft") return srcSoftSet(kd.clip, v);
         if ((o.what === "blur" || o.what === "focus") && kd.k === "dreamy") return srcDreamSet(kd.clip, o.what, Number(v));
@@ -2355,6 +2380,7 @@ var T0202 = (function () {
         var clip = kd.clip;
         if (o.k === "noise") return srcNoiseSet(clip, o.v) ? "OK" : "ERR|nofx";
         if (/^(bw|flash|movie|mini|neon|rgb)$/.test(o.k)) return srcLookInit(clip, o.k);
+        if (o.k === "fish") return srcFishSet(clip, o.v || 100);
         if (o.k === "soft") {
             var sg = srcComp(clip, /Gaussian|Impact_Blur_FX/); if (!sg) return "ERR|nofx";
             try { if (!/Impact/.test(sg.matchName)) sg.properties[2].setValue(true, 1); } catch (eE) {}
@@ -2651,6 +2677,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSoftDup: safe(srcSoftDup, "srcSoftDup"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSoftDup: safe(srcSoftDup, "srcSoftDup"), srcDel: safe(srcDel, "srcDel"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();
