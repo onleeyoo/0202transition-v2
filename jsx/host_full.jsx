@@ -2206,7 +2206,15 @@ var T0202 = (function () {
         if (!id) { var kd = srcPick(seq); if (!kd) return "ERR|nosel"; id = kd.clip.nodeId; }
         for (var t = seq.videoTracks.numTracks - 1; t >= 0; t--) {
             var tr = seq.videoTracks[t];
-            for (var c = tr.clips.numItems - 1; c >= 0; c--) { var k = tr.clips[c]; if (k.nodeId === id) { try { k.remove(false, false); n++; } catch (e) {} } }
+            for (var c = tr.clips.numItems - 1; c >= 0; c--) {
+                var k = tr.clips[c]; if (k.nodeId !== id) continue;
+                /* 하프톤 = 3 layers: 소스 삭제 takes all of them */
+                var kk = srcKindOf(k), grp = [];
+                if (kk && /^(htdot|htbw|htpap)$/.test(kk.k)) grp = srcHtOver(seq, k, "htbw").concat(srcHtOver(seq, k, "htpap"), srcHtOver(seq, k, "htdot"));
+                for (var g = 0; g < grp.length; g++) { if (grp[g].clip.nodeId === id) continue; try { grp[g].clip.remove(false, false); n++; } catch (eG) {} }
+                try { k.remove(false, false); n++; } catch (e) {}
+                return "OK|" + n;
+            }
         }
         return n ? "OK|" + n : "ERR|nosel";
     }
@@ -2285,10 +2293,29 @@ var T0202 = (function () {
     }
     function srcRot(k) { var mo = srcComp(k, /Motion/); try { return mo ? Number(mo.properties[4].getValue()) || 0 : 0; } catch (e) { return 0; } }
     function srcScPct(k, info) { var mo = srcComp(k, /Motion/); try { return Number(mo.properties[1].getValue()) / (srcFill(k, info) * srcCover(srcRot(k), info)) * 100; } catch (e) { return 100; } }
+    /* 하프톤 (2.1.132, jjang "크림 선택 / 하프톤 크기"): the 3 layers share one control box. Selecting the B&W or paper layer
+       shows the dot layer's box; 종이색 goes to the paper layer's Tint. */
+    function srcHtOver(seq, clip, want) {
+        var st = Number(clip.start.ticks), out = [];
+        for (var t = 0; t < seq.videoTracks.numTracks; t++) {
+            var tr = seq.videoTracks[t];
+            for (var c = 0; c < tr.clips.numItems; c++) {
+                var k = tr.clips[c];
+                if (Math.abs(Number(k.start.ticks) - st) > 1000) continue;
+                var kk = srcKindOf(k); if (kk && kk.k === want) { kk.clip = k; kk.t = t; out.push(kk); }
+            }
+        }
+        return out;
+    }
+    function srcHtHub(seq, kd) {
+        if (!kd || !/^(htbw|htpap)$/.test(kd.k)) return kd;
+        var d = srcHtOver(seq, kd.clip, "htdot");
+        return d.length ? d[0] : kd;
+    }
     function srcSel() {
         var seq = app.project.activeSequence;
         if (!seq) return "{}";
-        var kd = srcPick(seq);
+        var kd = srcHtHub(seq, srcPick(seq));
         if (!kd) return "{}";
         var clip = kd.clip, out = ['"k":' + q(kd.k), '"t":' + (kd.t + 1), '"id":' + q(clip.nodeId), '"path":' + q(kd.path)];
         var op = srcComp(clip, /Opacity/), mo = srcComp(clip, /Motion/);
@@ -2302,6 +2329,7 @@ var T0202 = (function () {
         if (kd.k === "dreamy") { var gb0 = srcBlurP(clip); if (gb0) out.push('"blur":' + srcVal(gb0)); }
         if (kd.k === "soft") { var gb1 = srcBlurP(clip); if (gb1) { try { out.push('"blur":' + Math.round(Number(gb1.getValue()) / srcSoftK(clip) * 10) / 10); } catch (eS) {} } }
         var tn = srcComp(clip, /Tint/);
+        if (!tn && kd.k === "htdot") { var hp0 = srcHtOver(seq, clip, "htpap"); if (hp0.length) tn = srcComp(hp0[0].clip, /Tint/); }
         if (tn) { try { var cv = tn.properties[1].getColorValue(); out.push('"tint":[' + cv[1] + "," + cv[2] + "," + cv[3] + "]"); } catch (eT) {} }
         var nz = srcNoiseP(clip);
         if (nz) { try { out.push('"nz":' + Math.round(Number(nz.getValue()) / srcNoiseK(clip) * 10) / 10); } catch (eN) {} }
@@ -2330,7 +2358,7 @@ var T0202 = (function () {
     function srcSet(o) {
         var seq = app.project.activeSequence;
         if (!seq) return "ERR|noseq";
-        var kd = srcPick(seq);
+        var kd = srcHtHub(seq, srcPick(seq));
         if (!kd) return "ERR|nosel";
         var v = o.v, i, list;
         if (o.what === "bulge" && kd.k === "fish") return srcFishSet(kd.clip, Number(v));
@@ -2354,6 +2382,7 @@ var T0202 = (function () {
             return "OK";
         }
         list = srcGroup(seq, kd);
+        if (o.what === "tint" && kd.k === "htdot") { list = []; var hp1 = srcHtOver(seq, kd.clip, "htpap"); for (i = 0; i < hp1.length; i++) list.push(hp1[i].clip); }
         for (i = 0; i < list.length; i++) {
             var k = list[i];
             if (o.what === "op") { var op = srcComp(k, /Opacity/); if (op) op.properties[0].setValue(Number(v), 1); }
