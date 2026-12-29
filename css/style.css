@@ -1586,3 +1586,6 @@ body.flat .src2 .pcol { flex-wrap: wrap; row-gap: 6px; }
 
 /* fxctl3 (2.1.148): values never cut ("72." → "72.5") */
 body.flat .peGrp .fe-v { min-width: 40px; white-space: nowrap; }
+
+/* srctop2 (2.1.149, jjang "어안렌즈 이런것도 잘려"): 소스 컨트롤 grows with its values; only a very short panel scrolls it */
+body.flat .src2.lay .sTop { max-height: 62vh; }
