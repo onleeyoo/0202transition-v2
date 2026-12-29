@@ -1589,3 +1589,6 @@ body.flat .peGrp .fe-v { min-width: 40px; white-space: nowrap; }
 
 /* srctop2 (2.1.149, jjang "어안렌즈 이런것도 잘려"): 소스 컨트롤 grows with its values; only a very short panel scrolls it */
 body.flat .src2.lay .sTop { max-height: 62vh; }
+
+/* fxnarrow2 (2.1.150): 효과 초기화 added to the 효과 컨트롤 header, so its buttons go icon-only sooner */
+@media (max-width: 480px) { body.flat .fxActs .qbtn > span { display: none; } }
