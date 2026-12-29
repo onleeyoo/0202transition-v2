@@ -1566,3 +1566,20 @@ body.flat .src2 .pcol { flex-wrap: wrap; row-gap: 6px; }
 
 /* fxnarrow1 (2.1.141): narrow panel — 효과 컨트롤 header buttons show icons only, so the title doesn't overlap */
 @media (max-width: 300px) { body.flat .fxActs .qbtn > span { display: none; } }
+/* commside1: short panel (admin) = my character left, chat right; the switch is sideOn() in js/main.js */
+#tab-comm.commSide.on { display:flex; align-items:stretch; gap:8px; overflow:hidden; box-sizing:border-box; }
+#tab-comm.commSide > .card { margin:0 !important; min-height:0; box-sizing:border-box; }
+#tab-comm.commSide > .comm { flex:0 0 172px; display:flex; flex-direction:column; min-width:0; }
+#tab-comm.commSide .commHead { flex:none; flex-wrap:wrap; gap:2px 6px; margin-bottom:6px; word-break:keep-all; }
+#tab-comm.commSide .commRoom { flex:1 1 0; height:auto !important; min-height:0; overflow:hidden; }
+#tab-comm.commSide .commMoreBar { flex:none; }
+#tab-comm.commSide > .commChatCard { flex:1 1 0; min-width:0; display:flex; flex-direction:column; }
+#tab-comm.commSide .commChat { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+#tab-comm.commSide .ccHead, #tab-comm.commSide .ccIn { flex:none; }
+#tab-comm.commSide .ccList { flex:1 1 0; height:auto !important; min-height:0; }
+#tab-comm.commSide .ccHead { padding-top:3px; }
+#tab-comm.commSide.on { position:relative; }
+#tab-comm.commSide > .comm { position:static; }
+#tab-comm.commSide .commPopW { position:absolute; left:180px; right:0; top:0; bottom:0; overflow-y:auto; z-index:6; padding:0 8px 8px; background:#1b1b1b; }
+.commPopW.hidden { display:none !important; }
+@media (max-width:460px) { #tab-comm.commSide .commPopW { left:140px; } #tab-comm.commSide > .comm { flex-basis:132px; } }
