@@ -491,6 +491,8 @@ var T0202 = (function () {
         return { anchor: p[0], pos: p[1], uni: p[2], scale: p[3], sw: p[4], rot: p[7], op: p[8], useComp: p[9], shutter: p[10], sampling: p[11] };
     }
 
+    /* key time = (inPoint + dt) * speed: inPoint comes back divided by the clip speed, keys are in media time (measured 2026-12-29) */
+    function keySpd(clip) { var s = 1; if (v3()) { try { s = Math.abs(Number(clip.getSpeed())) || 1; } catch (e) {} } return s; }
     function setKeys(prm, keys) {
         if (!prm || !keys || !keys.length) return;
         try { prm.setTimeVarying(true); } catch (e) {}
@@ -744,7 +746,7 @@ var T0202 = (function () {
                     else ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + v + "}");
                 }
             }
-            var sp = k1 > k0 ? Math.round((k1 - k0) * 100) / 100 : 0;
+            var sp = k1 > k0 ? Math.round((k1 - k0) / keySpd(clip) * 100) / 100 : 0;
             if (ps.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(compEn(c, cn)) + ',"p":[' + ps.join(",") + "]" + (sp && !intrinsic ? ',"sp":' + sp + ',"kc":' + kc + ',"kn":['  + kn.join(",") + "]" : "") + "}");
         }
         return '{"id":' + q(clip.nodeId) + ',"t":' + (sel[0].t + 1) + ',"name":' + q(String(clip.name)) + ',"fx":[' + out.join(",") + "]}";
@@ -796,8 +798,8 @@ var T0202 = (function () {
             props.push(rec);
         }
         if (!props.length || !(t1 > t0)) return "ERR|nokeys";
-        var info = seqInfo(seq), fr = 1 / info.fps, sec = Math.max(fr * 2, Number(o.sec) || 0);
-        var lim = Number(clip.end.seconds) - Number(clip.start.seconds) + Number(clip.inPoint.seconds) - t0 - fr;
+        var info = seqInfo(seq), ksp = keySpd(clip), fr = ksp / info.fps, sec = Math.max(fr * 2, (Number(o.sec) || 0) * ksp);
+        var lim = (Number(clip.end.seconds) - Number(clip.start.seconds) + Number(clip.inPoint.seconds)) * ksp - t0 - fr;
         if (lim > fr * 2 && sec > lim) sec = lim;
         var f = sec / (t1 - t0);
         for (j = 0; j < props.length; j++) {
@@ -819,7 +821,7 @@ var T0202 = (function () {
             }
         }
         try { var tl = new Time(); tl.seconds = t0; props[0].p.setValueAtKey(tl, props[0].v[0], 1); } catch (e8) {}
-        return "OK|" + (Math.round(sec * 100) / 100);
+        return "OK|" + (Math.round(sec / ksp * 100) / 100);
     }
     function selCount() {
         var seq = app.project.activeSequence;
@@ -1003,6 +1005,58 @@ var T0202 = (function () {
         if (String(res).indexOf("OK") === 0) { g.__T0202_lastKey = key; g.__T0202_lastAt = new Date().getTime(); g.__T0202_lastRes = res; }
         return res;
     }
+    /* clips whose effect keys Premiere can't time right: reversed (keys would run backwards, curves too). Time Remapping can't be told apart by script: getSpeed() = 1, no component */
+    function needsNest(clip) {
+        try { if (clip.isSpeedReversed && clip.isSpeedReversed()) return true; } catch (e0) {}
+        var sp = 1; try { sp = Number(clip.getSpeed()); } catch (e1) {}
+        if (sp < 0) return true;
+        return false;
+    }
+    /* replace the clip by a nest of exactly its own range, same track, same place. Audio tracks are locked meanwhile, so linked sound stays. */
+    function nestInPlace(seq, info, ref) {
+        var clip = ref.clip, st = Number(clip.start.ticks), en = Number(clip.end.ticks), nm = String(clip.name), i, c;
+        var vt = [], at = [], lk = [], inS = null, outS = null, sub = null, nv = seq.videoTracks.numTracks, na = seq.audioTracks.numTracks;
+        try { inS = seq.getInPoint(); outS = seq.getOutPoint(); } catch (e0) {}
+        for (i = 0; i < nv; i++) { try { vt.push(seq.videoTracks[i].isTargeted()); } catch (e1) { vt.push(false); } }
+        for (i = 0; i < na; i++) { try { at.push(seq.audioTracks[i].isTargeted()); } catch (e2) { at.push(false); } try { lk.push(!!seq.audioTracks[i].isLocked()); } catch (e3) { lk.push(null); } }
+        try {
+            for (i = 0; i < nv; i++) seq.videoTracks[i].setTargeted(i === ref.t, true);
+            for (i = 0; i < na; i++) seq.audioTracks[i].setTargeted(false, true);
+            seq.setInPoint(st / TPS); seq.setOutPoint(en / TPS);
+            sub = seq.createSubsequence(false);
+        } catch (e4) { sub = null; }
+        try {
+            for (i = 0; i < nv; i++) seq.videoTracks[i].setTargeted(vt[i], true);
+            for (i = 0; i < na; i++) seq.audioTracks[i].setTargeted(at[i], true);
+            if (inS !== null) seq.setInPoint(Number(inS)); if (outS !== null) seq.setOutPoint(Number(outS));
+        } catch (e5) {}
+        try { app.project.openSequence(seq.sequenceID); } catch (e6) {}
+        if (!sub || !sub.projectItem) return null;
+        try { sub.name = nm + " Nest"; } catch (e7) {}
+        try { sub.projectItem.moveBin(srcBin()); } catch (e8) {}
+        /* never overwrite unless every audio track is really locked */
+        var safeAudio = true;
+        for (i = 0; i < na; i++) { try { seq.audioTracks[i].setLocked(1); if (!seq.audioTracks[i].isLocked()) safeAudio = false; } catch (e9) { safeAudio = false; } }
+        var hit = null, tr = seq.videoTracks[ref.t];
+        if (safeAudio) {
+            var tm = new Time(); tm.ticks = String(st);
+            try { tr.overwriteClip(sub.projectItem, tm); } catch (e10) {}
+            for (c = 0; c < tr.clips.numItems; c++) if (Math.abs(Number(tr.clips[c].start.ticks) - st) < info.tpf / 2) hit = tr.clips[c];
+        }
+        for (i = 0; i < na; i++) if (lk[i] === false) { try { seq.audioTracks[i].setLocked(0); } catch (e11) {} }
+        /* with every audio track locked Premiere puts the nest's (unneeded) sound on a new track: take it off again */
+        try {
+            app.enableQE();
+            var qx = qe.project.getActiveSequence();
+            for (i = seq.audioTracks.numTracks - 1; i >= na; i--) {
+                var xt = seq.audioTracks[i];
+                for (c = xt.clips.numItems - 1; c >= 0; c--) xt.clips[c].remove(false, false);
+                if (!xt.clips.numItems) qx.removeAudioTrack(i);
+            }
+        } catch (e13) {}
+        try { if (!hit || !hit.projectItem || hit.projectItem.nodeId !== sub.projectItem.nodeId) return null; } catch (e12) { return null; }
+        return hit;
+    }
     function applyPresetRun(p) {
         var seq = app.project.activeSequence;
         if (!seq) return "ERR|noseq";
@@ -1014,7 +1068,25 @@ var T0202 = (function () {
         if (!qs) return "ERR|notf|noqe";
         var needTF = !!(p.type === "rate" || p.scale || p.pos || p.rot || p.op || p.sw || p.sh || p.sScale);
         /* speed-changed clips: Transform keyframes land in the wrong place -> ask the user to nest first */
-        if (needTF) {
+        var nested = 0;
+        if (v3()) {
+            var todo = [], keepN = [], nq;
+            for (nq = 0; nq < sel.length; nq++) { if (needsNest(sel[nq].clip)) todo.push(nq); keepN.push([sel[nq].t, Number(sel[nq].clip.start.ticks)]); }
+            for (nq = 0; nq < todo.length; nq++) {
+                if (!nestInPlace(seq, info, sel[todo[nq]])) return "ERR|nest";
+                nested++;
+            }
+            if (nested) {
+                seq = app.project.activeSequence;
+                for (nq = 0; nq < keepN.length; nq++) {
+                    var ntr = seq.videoTracks[keepN[nq][0]];
+                    for (var nc = 0; nc < ntr.clips.numItems; nc++) if (Math.abs(Number(ntr.clips[nc].start.ticks) - keepN[nq][1]) < info.tpf / 2) ntr.clips[nc].setSelected(true, true);
+                }
+                sel = selectedClips(seq);
+                try { qs = qe.project.getActiveSequence(); } catch (eNq) {}
+            }
+        }
+        if (needTF && !v3()) {
             for (var sq = 0; sq < sel.length; sq++) {
                 var sc = sel[sq].clip, sv = 1, rv = false;
                 try { sv = Number(sc.getSpeed()); } catch (eSq) { sv = 1; }
@@ -1039,7 +1111,7 @@ var T0202 = (function () {
             /* effect keyframes live in media time: on a speed-changed clip one sequence frame covers `spd` media frames */
             var spd = 1;
             try { spd = Math.abs(Number(clip.getSpeed())) || 1; } catch (eSp) { spd = 1; }
-            var src = function (seqT) { return cin + (seqT - cs) * spd; };
+            var kin = cin * keySpd(clip), src = function (seqT) { return kin + (seqT - cs) * spd; };
 
             /* extra effects first (QE puts new ones on top, so Transform added last ends up on top) */
             var fxl = p.fx || [], matteFix = false;
@@ -1270,7 +1342,7 @@ var T0202 = (function () {
         var miss = [];
         for (var mk in missing) miss.push(mk);
         if (!done && failed) return "ERR|notf|" + lastErr;
-        return "OK|" + done + "|" + failed + "|" + info2 + "|" + miss.join(",") + "|" + fitted;
+        return "OK|" + done + "|" + failed + "|" + info2 + "|" + miss.join(",") + "|" + fitted + "|" + nested;
     }
 
     /* ---------- favourite effects ---------- */
@@ -1345,7 +1417,7 @@ var T0202 = (function () {
                     }
                 } else {
                     var cmp = addVideoFxTo(seq, sel[s], info, qs, fx);
-                    if (cmp) { n++; if (o.vals) applyVals(cmp, o.vals, Number(sel[s].clip.inPoint.ticks)); }
+                    if (cmp) { n++; if (o.vals) applyVals(cmp, o.vals, Number(sel[s].clip.inPoint.ticks), keySpd(sel[s].clip)); }
                 }
             } catch (e2) {}
         }
@@ -1354,7 +1426,7 @@ var T0202 = (function () {
 
     /* saved effect values: [[index, displayName, value], ...] - matched by name first, then position */
     /* v[3] (optional): keyframes [[ticks after the clip's in point, value, interpolation], ...] from a Premiere preset */
-    function applyVals(comp, vals, cin) {
+    function applyVals(comp, vals, cin, ksp) {
         for (var i = 0; i < vals.length; i++) {
             var v = vals[i], pr = null, k;
             try { for (k = 0; k < comp.properties.numItems; k++) if (comp.properties[k].displayName === v[1]) { pr = comp.properties[k]; break; } } catch (e) {}
@@ -1364,7 +1436,7 @@ var T0202 = (function () {
                 try {
                     pr.setTimeVarying(true);
                     for (var j = 0; j < v[3].length; j++) {
-                        var kf = v[3][j], t = mkTime(cin + Math.round(kf[0]));
+                        var kf = v[3][j], t = mkTime((cin + Math.round(kf[0])) * (ksp || 1));
                         pr.addKey(t);
                         pr.setValueAtKey(t, kf[1], j === v[3].length - 1 ? 1 : 0);
                         var it = kf[2] === 4 || kf[2] === 5 || kf[2] === 6 ? kf[2] : 0;
@@ -1515,7 +1587,7 @@ var T0202 = (function () {
         for (var s = 0; s < sel.length; s++) {
             var clip = sel[s].clip;
             var cs = Number(clip.start.ticks), cin = Number(clip.inPoint.ticks);
-            var phSrc = cin + (ph - cs);
+            var ksp = keySpd(clip), phSrc = (cin + (ph - cs)) * ksp;
             var touched = false;
             var comps = clip.components;
             for (var ci = 0; ci < comps.numItems; ci++) {
@@ -1548,7 +1620,7 @@ var T0202 = (function () {
                         if (typeof v0 === "boolean" || same(v0, v1)) continue;
                         if (lerp(v0, v1, 0.5) === null) continue;
                         var len = k1 - k0;
-                        for (var tk = k0 + step; tk < k1 - info.tpf / 2; tk += step) {
+                        for (var tk = k0 + step * ksp; tk < k1 - info.tpf * ksp / 2; tk += step * ksp) {
                             var t = mkTime(tk);
                             prm.addKey(t);
                             prm.setValueAtKey(t, lerp(v0, v1, bez(o.x1, o.y1, o.x2, o.y2, (tk - k0) / len)), 0);
@@ -1700,12 +1772,12 @@ var T0202 = (function () {
             var okAll = true;
             for (var i = 0; i < n; i++) {
                 var f = Math.min(i * fpk, Math.max(0, room));
-                var t = mkTime(cin + (st + f * info.tpf - cs) * spd);
+                var t = mkTime(cin * keySpd(clip) + (st + f * info.tpf - cs) * spd);
                 var val = tpl.split("@@0202T@@").join(decodeURIComponent(it.steps[i][0])).split("\"@@0202L@@\"").join(String(it.steps[i][1]));
                 try { prm.addKey(t); prm.setValueAtKey(t, val, i === n - 1 ? 1 : 0); } catch (eK) { okAll = false; lastErr = "textType key " + eK.message; break; }
             }
             var back = "", back0 = "";
-            try { back = String(prm.getValueAtKey(mkTime(cin + (st + Math.min((n - 1) * fpk, Math.max(0, room)) * info.tpf - cs) * spd))); } catch (eB) { back = "ERR " + eB.message; }
+            try { back = String(prm.getValueAtKey(mkTime(cin * keySpd(clip) + (st + Math.min((n - 1) * fpk, Math.max(0, room)) * info.tpf - cs) * spd))); } catch (eB) { back = "ERR " + eB.message; }
             try { back0 = String(prm.getValue()); } catch (eB0) { back0 = "ERR " + eB0.message; }
             typerDump("SRC " + srcInfo + "\n\n=== RAW (before)\n" + typerRaw + "\n\n=== SENT (last step)\n" + tpl.split("@@0202T@@").join(decodeURIComponent(it.steps[n - 1][0])).split("\"@@0202L@@\"").join(String(it.steps[n - 1][1])) +
                 "\n\n=== READBACK at last key\n" + back + "\n\n=== getValue now\n" + back0 + "\n\nerr " + lastErr);
