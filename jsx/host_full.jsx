@@ -111,15 +111,51 @@ var T0202 = (function () {
         "Color Key": ["\uC0C9\uC0C1 \uD0A4"],
         "Studio Reverb": ["\uC2A4\uD29C\uB514\uC624 \uBC18\uD5A5"]
     };
-    /* 2.1.143 is on only in the v3 view (the panel says so through setLang); regular users keep the old behaviour until the public release */
+    /* v3 view or not (the panel says so through setLang). Effect names in Korean / Japanese work in both views since 3.0.3 */
     function v3() { return !!$.global.T0202_V3; }
+    /* 3.0.3: the same for Japanese Premiere (Dictionaries/ja_JP) */
+    var JA_FX = {
+        "Transform": ["\u30C8\u30E9\u30F3\u30B9\u30D5\u30A9\u30FC\u30E0"],
+        "Gaussian Blur (Legacy)": ["\u30D6\u30E9\u30FC (\u30AC\u30A6\u30B9) (\u30EC\u30AC\u30B7)"],
+        "Gaussian Blur": ["\u30D6\u30E9\u30FC (\u30AC\u30A6\u30B9)"],
+        "Fast Blur": ["\u30D6\u30E9\u30FC(\u6ED1\u3089\u304B)"],
+        "Turbulent Displace": ["\u30BF\u30FC\u30D3\u30E5\u30EC\u30F3\u30C8\u30C7\u30A3\u30B9\u30D7\u30EC\u30A4\u30B9"],
+        "Posterize Time": ["\u30DD\u30B9\u30BF\u30EA\u30BC\u30FC\u30B7\u30E7\u30F3\u6642\u9593"],
+        "Wave Warp": ["\u6CE2\u5F62\u30EF\u30FC\u30D7"],
+        "Tint": ["\u8272\u304B\u3076\u308A\u88DC\u6B63", "\u8272\u5408\u3044"],
+        "Noise": ["\u30CE\u30A4\u30BA"],
+        "Brightness & Contrast": ["\u8F1D\u5EA6\uFF06\u30B3\u30F3\u30C8\u30E9\u30B9\u30C8"],
+        "ProcAmp": ["\u30D7\u30ED\u30BB\u30B9\u30A2\u30F3\u30D7"],
+        "Basic 3D": ["\u57FA\u672C3D"],
+        "Crop (Legacy)": ["\u5207\u308A\u629C\u304D (\u30EC\u30AC\u30B7\u30FC)"],
+        "Crop": ["\u30AF\u30ED\u30C3\u30D7"],
+        "Ramp (Legacy)": ["\u30AB\u30FC\u30D6 (\u30EC\u30AC\u30B7\u30FC)"],
+        "Alpha Adjust": ["\u30A2\u30EB\u30D5\u30A1\u30C1\u30E3\u30F3\u30CD\u30EB\u30AD\u30FC"],
+        "Track Matte Key": ["\u30C8\u30E9\u30C3\u30AF\u30DE\u30C3\u30C8\u30AD\u30FC"],
+        "VR Chromatic Aberrations": ["VR \u8272\u53CE\u5DEE"],
+        "Alpha Glow (Legacy)": ["\u30A2\u30EB\u30D5\u30A1\u30B0\u30ED\u30FC (\u30EC\u30AC\u30B7\u30FC)"],
+        "Alpha Glow": ["\u30A2\u30EB\u30D5\u30A1\u30B0\u30ED\u30FC"],
+        "Spherize": ["\u7403\u9762"],
+        "Unsharp Mask": ["\u30A2\u30F3\u30B7\u30E3\u30FC\u30D7\u30DE\u30B9\u30AF"],
+        "Black & White": ["\u30E2\u30CE\u30AF\u30ED"],
+        "Focus Blur": ["\u30D4\u30F3\u30C8\u307C\u304B\u3057"],
+        "Hue/Saturation": ["\u8272\u76F8/\u5F69\u5EA6", "\u8272\u76F8 / \u5F69\u5EA6"],
+        "Wonder Glow": ["\u30EF\u30F3\u30C0\u30FC\u30B0\u30ED\u30FC"],
+        "RGB Split": ["RGB \u5206\u5272"],
+        "Vignette": ["\u30D3\u30CD\u30C3\u30C8"],
+        "Lumetri Color": ["Lumetri \u30AB\u30E9\u30FC"],
+        "Drop Shadow": ["\u30C9\u30ED\u30C3\u30D7\u30B7\u30E3\u30C9\u30A6"],
+        "Warp Stabilizer": ["\u30EF\u30FC\u30D7\u30B9\u30BF\u30D3\u30E9\u30A4\u30B6\u30FC", "\u30EF\u30FC\u30D7\u30B9\u30BF\u30D3\u30E9\u30A4\u30BA"],
+        "Color Key": ["\u30AB\u30E9\u30FC\u30AD\u30FC"],
+        "Studio Reverb": ["\u30B9\u30BF\u30B8\u30AA\u30EA\u30D0\u30FC\u30D6"]
+    };
+    (function () { for (var k in JA_FX) KO_FX[k] = (KO_FX.hasOwnProperty(k) ? KO_FX[k] : []).concat(JA_FX[k]); })();
     var KO_EN = {};
     (function () { for (var k in KO_FX) for (var i = 0; i < KO_FX[k].length; i++) KO_EN[KO_FX[k][i]] = k; })();
     /* Korean effect name -> the English one; any other name is returned as it is */
-    function fxEn(n) { return v3() && KO_EN.hasOwnProperty(n) ? KO_EN[n] : n; }
+    function fxEn(n) { return KO_EN.hasOwnProperty(n) ? KO_EN[n] : n; }
     function fxAliases(name) {
         var a = ALIASES[name] || [name], out = [], i, j;
-        if (!v3()) return a;
         for (i = 0; i < a.length; i++) {
             out.push(a[i]);
             var ko = KO_FX.hasOwnProperty(a[i]) ? KO_FX[a[i]] : [];
@@ -214,6 +250,7 @@ var T0202 = (function () {
         "RGB Split": /RGB_Split/,
         "Lumetri Color": /Lumetri/
     };
+    (function () { for (var k in EXPECT3) EXPECT[k] = EXPECT3[k]; })();
     var fxOk = {};
     function scanFx(name) {
         var n = scanNames(name);
@@ -287,7 +324,7 @@ var T0202 = (function () {
     }
 
     function getAudioFx(name) {
-        var a = [name].concat(v3() && KO_FX.hasOwnProperty(name) ? KO_FX[name] : []);
+        var a = [name].concat(KO_FX.hasOwnProperty(name) ? KO_FX[name] : []);
         for (var i = 0; i < a.length; i++) { var e = null; try { e = qe.project.getAudioEffectByName(a[i]); } catch (x) {} if (e) return e; }
         return null;
     }
@@ -416,7 +453,7 @@ var T0202 = (function () {
         [/^AE\.ADBE Motion$/, "Motion", ["Position", "Scale", "Scale Width", "Uniform Scale", "Rotation", "Anchor Point"]],
         [/^AE\.ADBE Opacity$/, "Opacity", ["Opacity"]]
     ];
-    function nonAscii(s) { return v3() && /[^\x00-\x7F]/.test(s); }
+    function nonAscii(s) { return /[^\x00-\x7F]/.test(s); }
     function canonOf(comp) {
         var m = String(comp.matchName), i, k;
         for (i = 0; i < CANON.length; i++) if (CANON[i][0].test(m)) return { n: CANON[i][1], p: CANON[i][2] };
@@ -1852,7 +1889,7 @@ var T0202 = (function () {
                 for (var ci = 0; ci < cl.components.numItems; ci++) {
                     var cp = cl.components[ci];
                     if (cp.matchName !== "AE.ADBE Text") continue;
-                    for (var pi = 0; pi < cp.properties.numItems; pi++) if ((v3() ? /^(Position|\uC704\uCE58|\u4F4D\u7F6E)$/ : /^Position$/).test(cp.properties[pi].displayName)) { cp.properties[pi].setValue([px, py], 1); break; }
+                    for (var pi = 0; pi < cp.properties.numItems; pi++) if (/^(Position|\uC704\uCE58|\u4F4D\u7F6E)$/.test(cp.properties[pi].displayName)) { cp.properties[pi].setValue([px, py], 1); break; }
                 }
             }
         } catch (eP) {}
@@ -2277,7 +2314,6 @@ var T0202 = (function () {
     /* the panel's language decides how new bins / items are named; existing Korean-named ones are still found and reused */
     function setLang(l, on) {
         $.global.T0202_V3 = on ? 1 : 0; $.global.T0202_EN = on && l && l !== "ko" ? 1 : 0;
-        for (var k in EXPECT3) { if (on) EXPECT[k] = EXPECT3[k]; else delete EXPECT[k]; }
         return "OK";
     }
     function isEn() { return !!$.global.T0202_EN; }

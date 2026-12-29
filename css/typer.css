@@ -196,3 +196,6 @@
 .twRoot .pVal::-webkit-inner-spin-button, .twRoot .pVal::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .twRoot .pVal:focus { outline: none; color: #7db8ff; border-bottom: 1px solid #4b9cff; }
 .twRoot .pUnit { width: 14px; flex: none; color: #8c8c8c; font-size: 11px; margin-left: 2px; }
+
+/* 3.0.3: English unit names (Syllable, Sentence) fit a narrow panel */
+@media (max-width: 380px) { html[lang="en"] .twRoot .seg:not(.wrap) .sb { font-size: 11px; padding-left: 1px; padding-right: 1px; letter-spacing: -.2px; } }
