@@ -4,7 +4,7 @@
 var T0202TWX = (function () {
     var TPS = 254016000000, lastErr = "";
     var SEP = ($.os && /windows/i.test($.os)) ? "\\" : "/";
-    var PREFIX = "\uD0C0\uC790_";            /* nested sequences are named "<prefix><text>" so we can find them again */
+    var PREFIX = /^(\uD0C0\uC790|Typing)_/;            /* nested sequences are named "<prefix><text>" so we can find them again */
     var BIN = "0202 \uD0C0\uC790";
 
     function seqInfo(seq) { var tb = Number(seq.timebase); return { tpf: tb, fps: TPS / tb, w: Number(seq.frameSizeHorizontal), h: Number(seq.frameSizeVertical) }; }
@@ -33,7 +33,7 @@ var T0202TWX = (function () {
     function nestSeq(clip) {
         try {
             var pi = clip.projectItem;
-            if (!pi || !pi.isSequence() || pi.name.indexOf(PREFIX) !== 0) return null;
+            if (!pi || !pi.isSequence() || !PREFIX.test(pi.name)) return null;
             for (var s = 0; s < app.project.sequences.numSequences; s++) { var q = app.project.sequences[s]; if (q.projectItem && q.projectItem.nodeId === pi.nodeId) return q; }
         } catch (e) {}
         return null;
@@ -150,8 +150,8 @@ var T0202TWX = (function () {
         if (!nseq) return "ERR|import";
         try {
             var bin = null, root = app.project.rootItem;
-            for (var b = 0; b < root.children.numItems; b++) if (root.children[b].type === 2 && root.children[b].name === BIN) bin = root.children[b];
-            if (!bin) bin = root.createBin(BIN);
+            for (var b = 0; b < root.children.numItems; b++) if (root.children[b].type === 2 && (root.children[b].name === BIN || root.children[b].name === "0202 Typing")) bin = root.children[b];
+            if (!bin) bin = root.createBin($.global.T0202_EN ? "0202 Typing" : BIN);
             if (bin) nseq.projectItem.moveBin(bin);
         } catch (eB) {}
         /* plain text clips: Text Position = left end of the baseline; centre the final line */

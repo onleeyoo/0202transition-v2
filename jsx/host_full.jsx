@@ -74,6 +74,72 @@ var T0202 = (function () {
         "Alpha Glow": ["Alpha Glow (Legacy)", "Alpha Glow", "\uC54C\uD30C \uAD11\uC120(\uB808\uAC70\uC2DC)", "\uC54C\uD30C \uAD11\uC120 (\uB808\uAC70\uC2DC)", "\uC54C\uD30C \uAD11\uC120", "\uC54C\uD30C \uAE00\uB85C\uC6B0"]
     };
 
+    /* 2.1.143: the exact names Korean Premiere uses (Premiere 27, Dictionaries/ko_KR). The \u names above were guesses;
+       these are tried right after the English name. English Premiere never has them, so nothing changes there. */
+    var KO_FX = {
+        "Transform": ["\uBCC0\uD615"],
+        "Gaussian Blur (Legacy)": ["\uAC00\uC6B0\uC2DC\uC548 \uD750\uB9BC(\uB808\uAC70\uC2DC)", "\uAC00\uC6B0\uC2DC\uC548 \uD750\uB9BC(\uAE30\uC874)"],
+        "Gaussian Blur": ["\uAC00\uC6B0\uC2DC\uC548 \uD750\uB9BC"],
+        "Fast Blur": ["\uBE60\uB978 \uD750\uB9BC"],
+        "Turbulent Displace": ["\uB4A4\uD2C0\uAE30 \uBCC0\uC704"],
+        "Posterize Time": ["\uC2DC\uAC04 \uD3EC\uC2A4\uD130\uD654"],
+        "Wave Warp": ["\uD30C\uB3C4 \uBE44\uD2C0\uAE30"],
+        "Tint": ["\uC0C9\uC870"],
+        "Noise": ["\uB178\uC774\uC988"],
+        "Brightness & Contrast": ["\uBA85\uB3C4 \uBC0F \uB300\uBE44"],
+        "Basic 3D": ["\uAE30\uBCF8 3D"],
+        "Crop (Legacy)": ["\uC790\uB974\uAE30(\uB808\uAC70\uC2DC)"],
+        "Crop": ["\uC790\uB974\uAE30"],
+        "Ramp (Legacy)": ["\uACBD\uC0AC(\uB808\uAC70\uC2DC)"],
+        "Ramp": ["\uACBD\uC0AC"],
+        "Alpha Adjust": ["\uC54C\uD30C \uC870\uC815"],
+        "Track Matte Key": ["\uD2B8\uB799 \uB9E4\uD2B8 \uD0A4"],
+        "VR Chromatic Aberrations": ["VR \uC0C9\uC218\uCC28"],
+        "Alpha Glow (Legacy)": ["\uC54C\uD30C \uAE00\uB85C\uC6B0(\uB808\uAC70\uC2DC)"],
+        "Alpha Glow": ["\uC54C\uD30C \uAE00\uB85C\uC6B0", "\uC54C\uD30C \uAD11\uC120"],
+        "Spherize": ["\uAD6C\uD615\uD654"],
+        "Unsharp Mask": ["\uC5B8\uC0F5 \uB9C8\uC2A4\uD06C"],
+        "Black & White": ["\uD751\uBC31"],
+        "Focus Blur": ["\uCD08\uC810 \uD750\uB9BC"],
+        "Hue/Saturation": ["\uC0C9\uC870/\uCC44\uB3C4"],
+        "Wonder Glow": ["\uC6D0\uB354 \uAE00\uB85C\uC6B0"],
+        "RGB Split": ["RGB \uBD84\uD560"],
+        "Vignette": ["\uBE44\uB124\uD305"],
+        "Lumetri Color": ["Lumetri \uC0C9\uC0C1"],
+        "Drop Shadow": ["\uADF8\uB9BC\uC790 \uD6A8\uACFC", "\uB4DC\uB86D \uC100\uB3C4"],
+        "Warp Stabilizer": ["\uD754\uB4E4\uB9BC \uC548\uC815\uD654"],
+        "Color Key": ["\uC0C9\uC0C1 \uD0A4"],
+        "Studio Reverb": ["\uC2A4\uD29C\uB514\uC624 \uBC18\uD5A5"]
+    };
+    /* 2.1.143 is on only in the v3 view (the panel says so through setLang); regular users keep the old behaviour until the public release */
+    function v3() { return !!$.global.T0202_V3; }
+    var KO_EN = {};
+    (function () { for (var k in KO_FX) for (var i = 0; i < KO_FX[k].length; i++) KO_EN[KO_FX[k][i]] = k; })();
+    /* Korean effect name -> the English one; any other name is returned as it is */
+    function fxEn(n) { return v3() && KO_EN.hasOwnProperty(n) ? KO_EN[n] : n; }
+    function fxAliases(name) {
+        var a = ALIASES[name] || [name], out = [], i, j;
+        if (!v3()) return a;
+        for (i = 0; i < a.length; i++) {
+            out.push(a[i]);
+            var ko = KO_FX.hasOwnProperty(a[i]) ? KO_FX[a[i]] : [];
+            for (j = 0; j < ko.length; j++) out.push(ko[j]);
+        }
+        /* names this Premiere really lists come first: a localized Premiere can answer an English name with a dud */
+        var list = fxListed(), yes = [], no = [];
+        for (i = 0; i < out.length; i++) (list[out[i]] === 1 ? yes : no).push(out[i]);
+        return yes.concat(no);
+    }
+    var fxListCache = null;
+    function fxListed() {
+        if (fxListCache) return fxListCache;
+        var o = {}, l = [], n = 0;
+        try { l = splitList(qe.project.getVideoEffectList()); } catch (e) {}
+        for (var i = 0; i < l.length; i++) { o[l[i]] = 1; n++; }
+        if (n) fxListCache = o;
+        return o;
+    }
+
     /* parameter index fallback when display names are localized */
     var PIDX = {
         "Turbulent Displace": { "Amount": 1, "Size": 2, "Offset (Turbulence)": 3, "Complexity": 4, "Evolution": 5, "Cycle Evolution": 7, "Cycle (in Revolutions)": 8, "Random Seed": 9 },
@@ -95,7 +161,7 @@ var T0202 = (function () {
 
     function getVideoFx(name) {
         if (fxCache[name]) return fxCache[name];
-        var names = ALIASES[name] || [name], e = null, i;
+        var names = fxAliases(name), e = null, i;
         for (i = 0; i < names.length && !e; i++) {
             try { e = qe.project.getVideoEffectByName(names[i]); } catch (x) { e = null; }
         }
@@ -138,6 +204,16 @@ var T0202 = (function () {
         "Alpha Glow": /Alpha Glow|Glow/,
         "Basic 3D": /Basic 3D/
     };
+    var EXPECT3 = {
+        "Spherize": /Spherize/,
+        "Unsharp Mask": /Unsharp/,
+        "Black & White": /Black & White/,
+        "Focus Blur": /Focus_Blur/,
+        "Hue/Saturation": /Hue_Saturation/,
+        "Wonder Glow": /Wonder_Glow/,
+        "RGB Split": /RGB_Split/,
+        "Lumetri Color": /Lumetri/
+    };
     var fxOk = {};
     function scanFx(name) {
         var n = scanNames(name);
@@ -160,7 +236,7 @@ var T0202 = (function () {
         return out;
     }
     function fxNames(name) {
-        var r = [], a = (fxOk[name] ? [fxOk[name]] : []).concat(ALIASES[name] || [name], scanNames(name));
+        var r = [], a = (fxOk[name] ? [fxOk[name]] : []).concat(fxAliases(name), scanNames(name));
         for (var i = 0; i < a.length; i++) {
             var dup = false;
             for (var k = 0; k < r.length; k++) if (r[k] === a[i]) dup = true;
@@ -211,7 +287,9 @@ var T0202 = (function () {
     }
 
     function getAudioFx(name) {
-        try { return qe.project.getAudioEffectByName(name); } catch (x) { return null; }
+        var a = [name].concat(v3() && KO_FX.hasOwnProperty(name) ? KO_FX[name] : []);
+        for (var i = 0; i < a.length; i++) { var e = null; try { e = qe.project.getAudioEffectByName(a[i]); } catch (x) {} if (e) return e; }
+        return null;
     }
 
     function qeTicks(it) {
@@ -330,6 +408,30 @@ var T0202 = (function () {
         lastErr = "nocomp:" + before.length + " start " + clip.start.ticks + " | " + notes.join(" ; ");
         return null;
     }
+
+    /* English effect / value names on a localized Premiere (the panel's effect controls picks values by these).
+       Values are told by their position, which is the same in every language. ASCII names pass through untouched. */
+    var CANON = [
+        [/^AE\.ADBE Geometry2?$/, "Transform", ["Anchor Point", "Position", "Uniform Scale", "Scale Height", "Scale Width", "Skew", "Skew Axis", "Rotation", "Opacity", null, "Shutter Angle", "Sampling"]],
+        [/^AE\.ADBE Motion$/, "Motion", ["Position", "Scale", "Scale Width", "Uniform Scale", "Rotation", "Anchor Point"]],
+        [/^AE\.ADBE Opacity$/, "Opacity", ["Opacity"]]
+    ];
+    function nonAscii(s) { return v3() && /[^\x00-\x7F]/.test(s); }
+    function canonOf(comp) {
+        var m = String(comp.matchName), i, k;
+        for (i = 0; i < CANON.length; i++) if (CANON[i][0].test(m)) return { n: CANON[i][1], p: CANON[i][2] };
+        for (k in PIDX) {
+            if (!EXPECT[k] || !EXPECT[k].test(m) || /Impact/.test(m)) continue;
+            var a = [];
+            for (var x in PIDX[k]) a[PIDX[k][x]] = x;
+            return { n: k, p: a };
+        }
+        var d = fxEn(String(comp.displayName)).replace(/ \(Legacy\)$/, "");
+        if (PIDX.hasOwnProperty(d) && !/Impact/.test(m)) { var b = []; for (var y in PIDX[d]) b[PIDX[d][y]] = y; return { n: d, p: b }; }
+        return null;
+    }
+    function compEn(comp, cn) { var n = String(comp.displayName); return nonAscii(n) ? (KO_EN.hasOwnProperty(n) ? KO_EN[n] : cn ? cn.n : n) : n; }
+    function propEn(name, j, cn) { return nonAscii(name) && cn && cn.p[j] ? cn.p[j] : name; }
 
     function prmByName(comp, name, fxName) {
         var p = comp.properties;
@@ -552,7 +654,7 @@ var T0202 = (function () {
             for (var i = 0; i < comps.numItems; i++) {
                 var m = String(comps[i].matchName);
                 if (/AE\.ADBE (Motion|Opacity)$/.test(m) || !RESET_RX.test(m)) continue;
-                names[comps[i].displayName] = (names[comps[i].displayName] || 0) + 1; any = true;
+                var dnm = fxEn(comps[i].displayName); names[dnm] = (names[dnm] || 0) + 1; any = true;
             }
             if (!any) continue;
             var qi = null;
@@ -561,8 +663,9 @@ var T0202 = (function () {
             var got = 0;
             for (var k = qi.numComponents - 1; k >= 0; k--) {
                 var qc = null; try { qc = qi.getComponentAt(k); } catch (e2) { qc = null; }
-                if (!qc || !names[qc.name]) continue;
-                try { qc.remove(); names[qc.name]--; got++; } catch (e3) {}
+                if (!qc) continue;
+                var qnm = fxEn(qc.name); if (!names[qnm]) continue;
+                try { qc.remove(); names[qnm]--; got++; } catch (e3) {}
             }
             if (got) { clips++; removed += got; }
         }
@@ -579,8 +682,8 @@ var T0202 = (function () {
         for (k = 0; k < (o.idx || []).length; k++) {
             var di = Number(o.idx[k]), c = comps[di]; if (!c) continue;
             if (/AE\.ADBE (Motion|Opacity)$/.test(String(c.matchName))) continue;
-            var n = String(c.displayName), occ = 0;
-            for (i = 0; i < di; i++) if (String(comps[i].displayName) === n) occ++;
+            var n = fxEn(String(c.displayName)), occ = 0;
+            for (i = 0; i < di; i++) if (fxEn(String(comps[i].displayName)) === n) occ++;
             want.push({ n: n, occ: occ });
         }
         if (!want.length) return "ERR|nofx";
@@ -593,7 +696,7 @@ var T0202 = (function () {
         for (k = 0; k < qi.numComponents; k++) {
             var qc = null; try { qc = qi.getComponentAt(k); } catch (e2) { qc = null; }
             if (!qc) continue;
-            var nm = String(qc.name), oc = seen[nm] || 0; seen[nm] = oc + 1;
+            var nm = fxEn(String(qc.name)), oc = seen[nm] || 0; seen[nm] = oc + 1;
             for (i = 0; i < want.length; i++) if (want[i].n === nm && want[i].occ === oc) hits.push(k);
         }
         var got = 0;
@@ -626,10 +729,11 @@ var T0202 = (function () {
             var c = clip.components[i], mn = String(c.matchName);
             if (/ADBE Time Remapping/i.test(mn)) continue;
             var intrinsic = /ADBE Opacity|ADBE Motion/i.test(mn);
-            var ps = [], kn = [], k0 = Infinity, k1 = -Infinity, kc = 0;
+            var ps = [], kn = [], k0 = Infinity, k1 = -Infinity, kc = 0, cn = canonOf(c);
             for (var j = 0; j < c.properties.numItems; j++) {
                 var p = c.properties[j], nm = String(p.displayName || "");
                 if (!nm || nm.charAt(0) === "_" || /Error occurred/i.test(nm)) continue;
+                nm = propEn(nm, j, cn);
                 var kf = false; try { kf = p.isTimeVarying(); } catch (eK) {}
                 if (kf) { try { var kk = p.getKeys(); if (kk && kk.length > 1) { kn.push(q(nm)); kc = Math.max(kc, kk.length); k0 = Math.min(k0, kk[0].seconds); k1 = Math.max(k1, kk[kk.length - 1].seconds); } } catch (eKs) {} }
                 if (intrinsic && !kf) continue;
@@ -641,7 +745,7 @@ var T0202 = (function () {
                 }
             }
             var sp = k1 > k0 ? Math.round((k1 - k0) * 100) / 100 : 0;
-            if (ps.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(String(c.displayName)) + ',"p":[' + ps.join(",") + "]" + (sp && !intrinsic ? ',"sp":' + sp + ',"kc":' + kc + ',"kn":['  + kn.join(",") + "]" : "") + "}");
+            if (ps.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(compEn(c, cn)) + ',"p":[' + ps.join(",") + "]" + (sp && !intrinsic ? ',"sp":' + sp + ',"kc":' + kc + ',"kn":['  + kn.join(",") + "]" : "") + "}");
         }
         return '{"id":' + q(clip.nodeId) + ',"t":' + (sel[0].t + 1) + ',"name":' + q(String(clip.name)) + ',"fx":[' + out.join(",") + "]}";
     }
@@ -1234,7 +1338,7 @@ var T0202 = (function () {
                         if (o.vals) {
                             try {
                                 var cl = seq.audioTracks[sel[s].t].clips[sel[s].c], cs = cl.components, hit = null;
-                                for (var ci = cs.numItems - 1; ci >= 0; ci--) if (cs[ci].displayName === o.n) { hit = cs[ci]; break; }
+                                for (var ci = cs.numItems - 1; ci >= 0; ci--) if (cs[ci].displayName === o.n || fxEn(cs[ci].displayName) === o.n) { hit = cs[ci]; break; }
                                 if (hit) applyVals(hit, o.vals, Number(cl.inPoint.ticks));
                             } catch (eAv) {}
                         }
@@ -1676,15 +1780,13 @@ var T0202 = (function () {
                 for (var ci = 0; ci < cl.components.numItems; ci++) {
                     var cp = cl.components[ci];
                     if (cp.matchName !== "AE.ADBE Text") continue;
-                    for (var pi = 0; pi < cp.properties.numItems; pi++) if (cp.properties[pi].displayName === "Position") { cp.properties[pi].setValue([px, py], 1); break; }
+                    for (var pi = 0; pi < cp.properties.numItems; pi++) if ((v3() ? /^(Position|\uC704\uCE58|\u4F4D\u7F6E)$/ : /^Position$/).test(cp.properties[pi].displayName)) { cp.properties[pi].setValue([px, py], 1); break; }
                 }
             }
         } catch (eP) {}
         /* tidy: move the step sequence into a "0202 typer" bin */
         try {
-            var binName = "0202 \uD0C0\uC790", bin = null, root = app.project.rootItem;
-            for (var b = 0; b < root.children.numItems; b++) if (root.children[b].type === 2 && root.children[b].name === binName) bin = root.children[b];
-            if (!bin) bin = root.createBin(binName);
+            var bin = binNamed(app.project.rootItem, "0202 \uD0C0\uC790", "0202 Typing");
             if (bin && nseq.projectItem) nseq.projectItem.moveBin(bin);
         } catch (eB) {}
         var tm = new Time(); tm.ticks = String(st);
@@ -1730,9 +1832,7 @@ var T0202 = (function () {
         for (s0 = 0; s0 < app.project.sequences.numSequences; s0++) { var q = app.project.sequences[s0]; if (!before[q.sequenceID]) nseq = q; }
         if (!nseq) return "ERR|import";
         try {
-            var binName = "0202 \uD0C0\uC790", bin = null, root = app.project.rootItem;
-            for (var b = 0; b < root.children.numItems; b++) if (root.children[b].type === 2 && root.children[b].name === binName) bin = root.children[b];
-            if (!bin) bin = root.createBin(binName);
+            var bin = binNamed(app.project.rootItem, "0202 \uD0C0\uC790", "0202 Typing");
             if (bin && nseq.projectItem) nseq.projectItem.moveBin(bin);
         } catch (eB) {}
         var tm = new Time(); tm.ticks = String(st);
@@ -1779,7 +1879,7 @@ var T0202 = (function () {
             if (it.name === name) return it;
             if (it.name === bad) { try { it.name = name; } catch (eRn) {} return it; }
         }
-        return root.createBin(name);
+        return binNamed(root, name, "0202 Sources");
     }
     function trackFree(tr, st, en) {
         for (var c = 0; c < tr.clips.numItems; c++) { var k = tr.clips[c]; if (Number(k.start.ticks) < en && Number(k.end.ticks) > st) return false; }
@@ -1977,7 +2077,7 @@ var T0202 = (function () {
         } catch (eR) {}
         try { app.project.openSequence(seq.sequenceID); } catch (eO) {}
         if (!sub || !sub.projectItem) return null;
-        try { sub.name = String(clip.name) + " \uB2E4\uB9AC"; } catch (eN) {}       /* "<clip> \uB2E4\uB9AC" */
+        try { sub.name = String(clip.name) + (isEn() ? " legs" : " \uB2E4\uB9AC"); } catch (eN) {}       /* "<clip> \uB2E4\uB9AC" */
         try { sub.projectItem.moveBin(srcBin()); } catch (eB) {}
         var tm = new Time(); tm.ticks = String(st);
         seq.videoTracks[dt].overwriteClip(sub.projectItem, tm);
@@ -2102,6 +2202,19 @@ var T0202 = (function () {
         return "OK|" + done + "|" + (notes.track || "") + "|" + (notes.added ? 1 : 0) + "|" + (notes.multicam || 0) + "|" + (notes.stab ? 1 : 0) + "|" + (notes.nocrop ? 1 : 0) + "|" + encodeURIComponent(notes.missing || "") + "|" + fails.length + "|" + (notes.nested || 0);
     }
 
+    /* the panel's language decides how new bins / items are named; existing Korean-named ones are still found and reused */
+    function setLang(l, on) {
+        $.global.T0202_V3 = on ? 1 : 0; $.global.T0202_EN = on && l && l !== "ko" ? 1 : 0;
+        for (var k in EXPECT3) { if (on) EXPECT[k] = EXPECT3[k]; else delete EXPECT[k]; }
+        return "OK";
+    }
+    function isEn() { return !!$.global.T0202_EN; }
+    function binNamed(root, ko, en) {
+        var i, k = null, e = null;
+        for (i = 0; i < root.children.numItems; i++) if (root.children[i].type === 2) { if (root.children[i].name === ko) k = root.children[i]; if (root.children[i].name === en) e = root.children[i]; }
+        return isEn() ? e || k || root.createBin(en) : k || e || root.createBin(ko);
+    }
+
     function ping() { return "OK|" + app.version; }
 
     /* never let an exception escape as a bare "EvalScript error": report line + message instead */
@@ -2120,7 +2233,7 @@ var T0202 = (function () {
         try { pi = clip.projectItem; } catch (e0) {}
         if (pi) { try { path = pi.getMediaPath() || ""; } catch (e1) {} }
         nm = path.replace(/^.*[\\\/]/, "");
-        if (pi && !path) { var cmM = /^(?:0202 )?\uCEEC\uB7EC \uB9E4\uD2B8 (#[0-9a-f]{6})$/i.exec(pi.name); if (cmM) return { k: "matte", path: "", cm: cmM[1].toLowerCase() }; }
+        if (pi && !path) { var cmM = /^(?:(?:0202 )?\uCEEC\uB7EC \uB9E4\uD2B8|Color Matte) (#[0-9a-f]{6})$/i.exec(pi.name); if (cmM) return { k: "matte", path: "", cm: cmM[1].toLowerCase() }; }
         try { if (clip.name === "soft(0202)") return { k: "soft", path: "", dup: 1 }; } catch (eN) {}
         var m = /^0202src_([a-z0-9]+)(?:-([a-z]\d))?\./i.exec(nm);   /* -x2 / -x3 = more snow or rain, -s2 / -s3 = smaller bokeh */
         if (m) return { k: m[1].toLowerCase(), path: path, vr: m[2] ? m[2].toLowerCase() : "" };
@@ -2722,7 +2835,7 @@ var T0202 = (function () {
     function cmItem(seq, hex, dirPath) {
         hex = String(hex).toLowerCase();
         if (!/^#[0-9a-f]{6}$/.test(hex)) return null;
-        var nm = CM_NAME + hex, bin = srcBin(), item = cmFind(app.project.rootItem, nm);
+        var nm = (isEn() ? "Color Matte " : CM_NAME) + hex, bin = srcBin(), item = cmFind(app.project.rootItem, nm) || cmFind(app.project.rootItem, (isEn() ? CM_NAME : "Color Matte ") + hex);
         if (item) return item;
         var info = seqInfo(seq), dir = new Folder(dirPath || Folder.temp.fsName);
         if (!dir.exists) dir.create();
@@ -2805,6 +2918,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSoftDup: safe(srcSoftDup, "srcSoftDup"), srcDel: safe(srcDel, "srcDel"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { setLang: setLang, legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSoftDup: safe(srcSoftDup, "srcSoftDup"), srcDel: safe(srcDel, "srcDel"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();

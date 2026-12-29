@@ -1,7 +1,7 @@
 {
- "v": "2.1.142",
+ "v": "2.1.143",
  "loader": 1,
- "built": "2026-12-29T05:24Z",
+ "built": "2026-12-29T06:25Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -30,20 +30,20 @@
   "js/presets.js": 34508,
   "js/commavatar.js": 42913,
   "js/v2_pre.js": 4778,
-  "js/main.js": 351962,
+  "js/main.js": 358590,
   "js/typer/xml.js": 9449,
-  "js/typer/fx.js": 20638,
-  "js/typer/pr_cep.js": 12955,
-  "js/typer/typer_main.js": 86571,
+  "js/typer/fx.js": 21204,
+  "js/typer/pr_cep.js": 13189,
+  "js/typer/typer_main.js": 86452,
   "js/typer/typer_mount.js": 12424,
-  "js/source.js": 106370,
-  "js/presetedit.js": 63971,
+  "js/source.js": 107113,
+  "js/presetedit.js": 63655,
   "js/v2_guard.js": 29674,
   "css/style.css": 124297,
   "css/typer.css": 16369,
   "index.html": 7182,
-  "jsx/host_full.jsx": 168192,
+  "jsx/host_full.jsx": 174703,
   "jsx/host.jsx": 87,
-  "jsx/typer.jsx": 15438
+  "jsx/typer.jsx": 15521
  }
 }
