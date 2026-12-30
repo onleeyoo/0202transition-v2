@@ -758,6 +758,19 @@ var T0202 = (function () {
         for (var k = 0; k < ks.length; k++) { var v = Number(p.getValueAtKey(ks[k])); vals.push(v); var d = Math.abs(v - base); if (d > pd) { pd = d; peak = v; } }
         return { ks: ks, base: base, peak: peak, vals: vals };
     }
+    /* looping moves (둥실둥실, 동공지진) swing around a rest point: Position around the anchor, Rotation around 0.
+       Position swing is in px on a 1080 frame, like presets.js. n = how many keys to look at */
+    function loopSwing(c, p, seq, n) {
+        var ks = p.getKeys(); if (!ks || ks.length < 2) return null;
+        var v0 = p.getValueAtKey(ks[0]), two = typeof v0 !== "number", inf = seqInfo(seq), pxK = Math.min(inf.w, inf.h) / 1080, an = [0, 0], o = [], am = 0;
+        if (two) { if (!isTF(c.matchName)) return null; an = c.properties[0].getValue(); an = [Number(an[0]), Number(an[1])]; }
+        for (var k = 0; k < ks.length && k < n; k++) {
+            var v = p.getValueAtKey(ks[k]);
+            var x = two ? [(Number(v[0]) - an[0]) * inf.w / pxK, (Number(v[1]) - an[1]) * inf.h / pxK] : [Number(v), 0];
+            o.push(x); am = Math.max(am, Math.sqrt(x[0] * x[0] + x[1] * x[1]));
+        }
+        return { ks: ks, two: two, an: an, o: o, am: am, w: inf.w / pxK, h: inf.h / pxK };
+    }
     function fxSel() {
         var seq = app.project.activeSequence;
         if (!seq) return "{}";
@@ -777,9 +790,17 @@ var T0202 = (function () {
                 if (kf) { try { var kk = p.getKeys(); if (kk && kk.length > 1) { kn.push(q(nm)); kc = Math.max(kc, kk.length); k0 = Math.min(k0, kk[0].seconds); k1 = Math.max(k1, kk[kk.length - 1].seconds); } } catch (eKs) {} }
                 if (intrinsic && !kf) continue;
                 var v; try { v = kf ? p.getValueAtKey(p.getKeys()[0]) : p.getValue(); } catch (e) { continue; }
+                var sw = null;
+                if (kf && isTF(mn) && (j === 1 || j === 7)) { try { sw = loopSwing(c, p, seq, 40); } catch (eSw) {} }
+                if (sw && j === 1) {
+                    if (sw.am < 1e-3) continue;
+                    var pv = []; for (var z = 0; z < sw.o.length && z < 8; z++) pv.push("[" + (sw.o[z][0] / sw.am).toFixed(3) + "," + (sw.o[z][1] / sw.am).toFixed(3) + "]");
+                    ps.push('{"j":1,"n":"Position","v":' + sw.am.toFixed(2) + ',"kf":1,"am":' + sw.am.toFixed(2) + ',"pv":[' + pv.join(",") + "]}");
+                    continue;
+                }
                 if (typeof v === "boolean") { if (!kf) ps.push('{"j":' + j + ',"n":' + q(nm) + ',"b":' + (v ? 1 : 0) + "}"); }
                 else if (typeof v === "number" && isFinite(v)) {
-                    if (kf) { var pk = null; try { pk = fxKeyPeak(p); } catch (eP) {} if (!pk || Math.abs(pk.peak - pk.base) < 1e-6) continue; ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + pk.peak + ',"kf":1}'); }
+                    if (kf) { var pk = null; try { pk = fxKeyPeak(p); } catch (eP) {} if (!pk || Math.abs(pk.peak - pk.base) < 1e-6) continue; ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + pk.peak + ',"kf":1' + (sw ? ',"am":' + sw.am.toFixed(3) : "") + "}"); }
                     else ps.push('{"j":' + j + ',"n":' + q(nm) + ',"v":' + v + "}");
                 }
             }
@@ -798,6 +819,12 @@ var T0202 = (function () {
         try {
             if (o.b !== undefined) { p.setValue(!!o.b, 1); return "OK"; }
             var v = Number(o.v);
+            if (o.am) {   /* swing of a looping move: every key scales around the rest point */
+                var sw = loopSwing(c, p, seq, 1e9); if (!sw || sw.am < 1e-4) return "ERR|flat";
+                var g = Math.max(sw.two ? 0.5 : 0.05, v) / sw.am;   /* never flatten */
+                for (var m = 0; m < sw.ks.length; m++) p.setValueAtKey(sw.ks[m], sw.two ? [sw.an[0] + sw.o[m][0] * g / sw.w, sw.an[1] + sw.o[m][1] * g / sw.h] : sw.o[m][0] * g, m === sw.ks.length - 1 ? 1 : 0);
+                return "OK";
+            }
             if (p.isTimeVarying()) {
                 var pk = fxKeyPeak(p); if (!pk || Math.abs(pk.peak - pk.base) < 1e-6) return "ERR|flat";
                 if (Math.abs(v - pk.base) < 1e-3) v = pk.base + (pk.peak > pk.base ? 0.01 : -0.01);   /* never flatten: the keys must stay editable */
@@ -859,6 +886,58 @@ var T0202 = (function () {
         }
         try { var tl = new Time(); tl.seconds = t0; props[0].p.setValueAtKey(tl, props[0].v[0], 1); } catch (e8) {}
         return "OK|" + (Math.round(sec / ksp * 100) / 100);
+    }
+    /* speed of a looping move: write the pattern again with a longer / shorter period, up to the clip end
+       (moving the old keys could not go slower than the clip, and went still early when faster).
+       o: {id, i, per, pat: {pos: [[f,x,y]], rot: [[f,v]]}, pct, cur: percent now}; the swing now on the clip is kept */
+    function fxLoop(o) {
+        var seq = app.project.activeSequence;
+        if (!seq) return "ERR|noseq";
+        var sel = selectedClips(seq);
+        if (!sel.length || sel[0].clip.nodeId !== o.id) return "ERR|nosel";
+        var clip = sel[0].clip, c = clip.components[o.i]; if (!c || !isTF(c.matchName)) return "ERR|nofx";
+        var info = seqInfo(seq), ksp = keySpd(clip), tg = transformTargets(c), jobs = [], t0 = Infinity, nm, k, i;
+        for (nm in o.pat) {
+            var pt = o.pat[nm], pr = tg[nm]; if (!pt || !pt.length || !pr) continue;
+            var on = false; try { on = pr.isTimeVarying(); } catch (e) {}
+            var sw = on ? loopSwing(c, pr, seq, 1e9) : null; if (!sw) continue;
+            var old = []; for (k = 0; k < sw.ks.length; k++) old.push(Number(sw.ks[k].ticks));
+            old.sort(function (a, b) { return a - b; });
+            t0 = Math.min(t0, old[0]); jobs.push({ pr: pr, pt: pt, sw: sw, old: old });
+        }
+        if (!jobs.length) return "ERR|nokeys";
+        var fpsK = info.fps / 30, fr = info.tpf * ksp;
+        var end = (Number(clip.inPoint.ticks) + Number(clip.end.ticks) - Number(clip.start.ticks)) * ksp;
+        var N = Math.ceil((end - t0) / fr - 1e-6) - 1;   /* last frame of the clip, counted from the first key */
+        /* [[frame, x, y]] at pct speed, up to the last frame; a cut-off stretch ends on its in-between value so the move never stops early */
+        var gen = function (pt, pct) {
+            var f = 100 / Math.max(5, Number(pct) || 100), pat = [], out = [];
+            for (var a = 0; a < pt.length; a++) pat.push([pt[a][0] * f, pt[a][1], pt[a].length > 2 ? pt[a][2] : 0]);
+            var arr = loopArr(pat, o.per * f, N / fpsK + o.per * f);
+            for (a = 0; a < arr.length; a++) {
+                var n = Math.round(arr[a][0] * fpsK), l = out.length ? out[out.length - 1] : null;
+                if (n > N) { if (l && l[0] < N) { var u = (N - l[0]) / (n - l[0]); out.push([N, l[1] + (arr[a][1] - l[1]) * u, l[2] + (arr[a][2] - l[2]) * u]); } break; }
+                if (l && l[0] === n) out[out.length - 1] = [n, arr[a][1], arr[a][2]]; else out.push([n, arr[a][1], arr[a][2]]);
+            }
+            return out;
+        };
+        var top = function (ks) { var m = 0; for (var a = 0; a < ks.length; a++) m = Math.max(m, Math.sqrt(ks[a][1] * ks[a][1] + ks[a][2] * ks[a][2])); return m; };
+        for (i = 0; i < jobs.length; i++) {
+            /* swing on the clip / swing the pattern would have at the present speed (a short clip may not reach the full swing) */
+            var J = jobs[i], pa = top(gen(J.pt, o.cur)); if (!pa) continue;
+            var g = J.sw.am / pa, ks2 = gen(J.pt, o.pct), nw = [];
+            for (k = 0; k < ks2.length; k++) nw.push([t0 + ks2[k][0] * fr, J.sw.two ? [J.sw.an[0] + ks2[k][1] * g / J.sw.w, J.sw.an[1] + ks2[k][2] * g / J.sw.h] : ks2[k][1] * g]);
+            if (nw.length < 2) continue;
+            /* write first, then drop the old keys that have no new one at the same frame */
+            setKeys(J.pr, nw);
+            var a = 0;
+            for (k = 0; k < J.old.length; k++) {
+                while (a < nw.length - 1 && nw[a][0] < J.old[k] - fr / 4) a++;
+                if (Math.abs(nw[a][0] - J.old[k]) > fr / 4) { try { J.pr.removeKey(mkTime(J.old[k])); } catch (e7) {} }
+            }
+            try { J.pr.setValueAtKey(mkTime(nw[0][0]), nw[0][1], 1); } catch (e8) {}
+        }
+        return "OK";
     }
     function selCount() {
         var seq = app.project.activeSequence;
@@ -3028,6 +3107,6 @@ var T0202 = (function () {
         return "OK|" + (tm ? 1 : 0) + "|" + (gb ? 1 : 0);
     }
 
-    return { setLang: setLang, legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSoftDup: safe(srcSoftDup, "srcSoftDup"), srcDel: safe(srcDel, "srcDel"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
+    return { setLang: setLang, legApply: safe(legApply, "legApply"), srcDir: safe(srcDir, "srcDir"), srcPlace: safe(srcPlace, "srcPlace"), srcAdjust: safe(srcAdjust, "srcAdjust"), srcSel: safe(srcSel, "srcSel"), srcSet: safe(srcSet, "srcSet"), srcPut: safe(srcPut, "srcPut"), srcAdj2: safe(srcAdj2, "srcAdj2"), srcSoftDup: safe(srcSoftDup, "srcSoftDup"), srcDel: safe(srcDel, "srcDel"), srcSelect: safe(srcSelect, "srcSelect"), srcFxInit: safe(srcFxInit, "srcFxInit"), srcMatte: safe(srcMatte, "srcMatte"), srcCm: safe(srcCm, "srcCm"),  applyPreset: safe(applyPreset, "applyPreset"), selIds: safe(selIds, "selIds"), fxSel: safe(fxSel, "fxSel"), fxSet: safe(fxSet, "fxSet"), fxLoop: safe(fxLoop, "fxLoop"), fxSpan: safe(fxSpan, "fxSpan"), fxDel: safe(fxDel, "fxDel"), applyCurve: safe(applyCurve, "applyCurve"), restoreCurve: safe(restoreCurve, "restoreCurve"),
         listEffects: safe(listEffects, "listEffects"), addEffect: safe(addEffect, "addEffect"), captureFx: safe(captureFx, "captureFx"), listClipFx: safe(listClipFx, "listClipFx"), addTransition: safe(addTransition, "addTransition"), measureClips: safe(measureClips, "measureClips"), matteLayers: safe(matteLayers, "matteLayers"), grabFrame: safe(grabFrame, "grabFrame"), cleanTmp: safe(cleanTmp, "cleanTmp"), textGet: safe(textGet, "textGet"), textType: safe(textType, "textType"), typerXml: safe(typerXml, "typerXml"), typerProbe: safe(typerProbe, "typerProbe"), typerImport: safe(typerImport, "typerImport"), tmpPath: safe(tmpPath, "tmpPath"), setZoomAt: safe(setZoomAt, "setZoomAt"), resetFx: safe(resetFx, "resetFx"), selCount: safe(selCount, "selCount"), watchSel: safe(watchSel, "watchSel"), diag: safe(diag, "diag"), ping: safe(ping, "ping") };
 })();
