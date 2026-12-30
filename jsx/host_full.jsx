@@ -1991,6 +1991,8 @@ var T0202 = (function () {
         return binNamed(root, name, "0202 Sources");
     }
     function trackFree(tr, st, en) {
+        /* 3.0.4: a locked track takes no clip (overwriteClip silently does nothing) -> never pick it */
+        try { if (tr.isLocked()) return false; } catch (eLk) {}
         for (var c = 0; c < tr.clips.numItems; c++) { var k = tr.clips[c]; if (Number(k.start.ticks) < en && Number(k.end.ticks) > st) return false; }
         return true;
     }
