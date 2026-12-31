@@ -2,7 +2,7 @@
    Until 23:59 KST: hours:minutes:seconds in the sky band. Last minute: 60 -> 1 over the whole room. Then "2027" for a minute, then nothing.
    One-night file: can be deleted from the js list in version.json any time after 2027-01-01. */
 (function () {
-  var PUBLIC = false;                       /* false = admin mode only */
+  var PUBLIC = true;                        /* 2026-12-31 jjang "배포해줘": everyone (false = admin mode only) */
   var END = Date.UTC(2026, 11, 31, 15, 0, 0);   /* 2027-01-01 00:00:00 in Korea, whatever this computer's time zone */
   var HOLD = 60e3, isAdmin = !window.__APP_VER__;
   try { if (localStorage.getItem("0202Transition.admin") === "1") isAdmin = true; } catch (e) {}
@@ -12,9 +12,9 @@
   var card = room.closest(".card") || room.parentNode;
 
   /* ---- time: Korean midnight by the server's clock, so a PC clock that is off still lands together ---- */
-  var off = 0, demo = 0, lo = -Infinity, hi = Infinity;
+  var off = 0, lo = -Infinity, hi = Infinity;
   function real() { return (window.__NY_NOW__ ? window.__NY_NOW__() : Date.now() + off); }
-  function now() { return demo ? Date.now() + demo : real(); }
+  var now = real;
   if (real() > END + HOLD) return;
   var S = "https://dmpfjmcxnvslzsjvhmjh.supabase.co/rest/v1/rpc/t0202_comm_msgs", A = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRtcGZqbWN4bnZzbHpzanZobWpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyMjc3NzUsImV4cCI6MjEwODgwMzc3NX0.LIh4M34bh-xchA8EJi_uShDt0ThVDo5fQKxKD11rkGs";
   function sample(n) {
@@ -45,7 +45,7 @@
   var st = document.createElement("style");
   st.textContent = ".nyBox{position:absolute;left:0;top:0;width:100%;height:100%;z-index:5;overflow:hidden;background:#05060f}" +
     ".nyBox canvas{display:block;width:100%;height:100%}.nyBox.nyBlock{position:relative;height:64px;flex:none;border-radius:10px;margin-bottom:6px}" +
-    ".nyBox.nyFull{border-radius:10px;z-index:7}.nyBox.nyAdm{pointer-events:auto;cursor:pointer}#tab-comm{isolation:isolate}#tab-comm:not(.commSide) .card.comm{position:relative}";
+    ".nyBox.nyFull{border-radius:10px;z-index:7}#tab-comm{isolation:isolate}#tab-comm:not(.commSide) .card.comm{position:relative}";
   document.head.appendChild(st);
   var box = document.createElement("div"), cv = document.createElement("canvas"), g = cv.getContext("2d");
   box.className = "nyBox"; box.appendChild(cv);
@@ -60,7 +60,7 @@
       if (sky && !side && sky.offsetHeight > 30) { m = "nyBand"; if (box.parentNode !== sky) sky.appendChild(box); }
       else { m = "nyBlock"; if (box.nextSibling !== room) card.insertBefore(box, room); }
     }
-    mode = m; box.className = "nyBox " + m + (isAdmin ? " nyAdm" : "");
+    mode = m; box.className = "nyBox " + m;
     var w = box.clientWidth, h = box.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
     if (w !== W || h !== H || r !== DPR) { W = w; H = h; DPR = r; cv.width = w * r; cv.height = h * r; numKey = ""; seed(); }
   }
@@ -165,11 +165,7 @@
   function loop() {
     if (over) return;
     var left = END - now();
-    if (left < -HOLD || demo && left < -8000) {
-      if (demo) { demo = 0; last = null; sparks = []; }
-      else { over = true; if (box.parentNode) box.parentNode.removeChild(box); return; }
-      left = END - now();
-    }
+    if (left < -HOLD) { over = true; if (box.parentNode) box.parentNode.removeChild(box); return; }
     var vis = tab.classList.contains("on") && !document.hidden;
     if (!vis) { setTimeout(loop, 250); return; }
     var hot = left <= 60e3, calm = !hot && room.classList.contains("paused"), gap = hot ? 33 : calm ? 1000 : 66, wait;
@@ -182,7 +178,5 @@
     wait = calm ? ((left % 1000) + 1000) % 1000 + 15 : gap;
     setTimeout(loop, wait);
   }
-  /* admin: click the countdown to see the last 10 seconds and the finish right away */
-  if (isAdmin) box.addEventListener("click", function (e) { e.stopPropagation(); if (demo) { demo = 0; last = null; sparks = []; return; } if (END - real() > 70e3) { demo = END - 9990 - Date.now(); last = null; } });
   setTimeout(loop, 600);
 })();
