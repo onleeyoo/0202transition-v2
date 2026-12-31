@@ -1,7 +1,7 @@
 {
- "v": "3.0.8",
+ "v": "3.0.9",
  "loader": 1,
- "built": "2026-12-31T08:06Z",
+ "built": "2026-12-31T08:09Z",
  "html": "index.html",
  "css": [
   "css/style.css",
@@ -46,6 +46,6 @@
   "jsx/host_full.jsx": 188476,
   "jsx/host.jsx": 87,
   "jsx/typer.jsx": 15521,
-  "js/newyear.js": 13008
+  "js/newyear.js": 13072
  }
 }

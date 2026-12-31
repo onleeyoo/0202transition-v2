@@ -1,10 +1,10 @@
 /* 2026-12-31 New Year countdown in the community tab (jjang).
-   Until 23:59 KST: hours:minutes:seconds in the sky band. Last minute: 60 -> 1 over the whole room. Then "2027" for a minute, then nothing.
+   Until 23:59 KST: hours:minutes:seconds in the sky band. Last minute: 60 -> 1 over the whole room. Then "2027" for 10 minutes, then the normal clock is back.
    One-night file: can be deleted from the js list in version.json any time after 2027-01-01. */
 (function () {
   var PUBLIC = true;                        /* 2026-12-31 jjang "배포해줘": everyone (false = admin mode only) */
   var END = Date.UTC(2026, 11, 31, 15, 0, 0);   /* 2027-01-01 00:00:00 in Korea, whatever this computer's time zone */
-  var HOLD = 60e3, isAdmin = !window.__APP_VER__;
+  var HOLD = 10 * 60e3, isAdmin = !window.__APP_VER__;
   try { if (localStorage.getItem("0202Transition.admin") === "1") isAdmin = true; } catch (e) {}
   if (!PUBLIC && !isAdmin) return;
   var tab = document.getElementById("tab-comm"), room = document.getElementById("commRoom");
@@ -168,7 +168,7 @@
     if (left < -HOLD) { over = true; if (box.parentNode) box.parentNode.removeChild(box); return; }
     var vis = tab.classList.contains("on") && !document.hidden;
     if (!vis) { setTimeout(loop, 250); return; }
-    var hot = left <= 60e3, calm = !hot && room.classList.contains("paused"), gap = hot ? 33 : calm ? 1000 : 66, wait;
+    var hot = left <= 60e3, slow = left < -60e3, calm = (!hot || slow) && room.classList.contains("paused"), gap = hot && !slow ? 33 : calm ? 1000 : 66, wait;
     try {
       place(hot);
       if (!spr) sprite();
