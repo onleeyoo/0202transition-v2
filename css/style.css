@@ -1598,3 +1598,10 @@ body.flat .src2.lay .sTop { max-height: 62vh; }
 @media (max-width: 280px) { html[lang="ja"] .tab { padding-left: 2px; padding-right: 2px; font-size: 11px; letter-spacing: -.6px; } }
 @media (max-width: 296px) { html[lang="en"] .tab { padding-left: 3px; padding-right: 3px; font-size: 11.5px; letter-spacing: -.3px; } }
 @media (max-width: 280px) { html[lang="ja"] .optFold .ofT, html[lang="en"] .optFold .ofT { font-size: 11.5px !important; letter-spacing: -.4px; } html[lang="ja"] .pvMsg { font-size: 11px; letter-spacing: -.4px; } }
+
+/* 2027-01-01 curve line for keyframes made outside the panel */
+body.flat .peGrp .pvRow .pvCk { flex: 1 1 auto; width: auto; max-width: none; word-break: keep-all; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the value that carries the curve button needs more room: wrap to the next row instead of cutting the button off */
+body.flat.ownKeys .peGrp .pvRow .pv.pvLen { flex-basis: 232px; }
+@media (max-width: 350px) { body.flat.ownKeys .peGrp { flex-wrap: wrap; gap: 0; } body.flat.ownKeys .peGrp .pgN { flex: 1 0 100%; } body.flat.ownKeys .peGrp .pvRow { flex: 1 0 100%; } }

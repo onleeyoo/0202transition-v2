@@ -771,6 +771,13 @@ var T0202 = (function () {
         }
         return { ks: ks, two: two, an: an, o: o, am: am, w: inf.w / pxK, h: inf.h / pxK };
     }
+    /* can a curve go on these keys? numbers (or x, y) that change from one key to another (2027-01-01) */
+    function keysMove(p, ks) {
+        var a = p.getValueAtKey(ks[0]);
+        if (typeof a === "boolean" || lerp(a, a, 0.5) === null) return false;
+        for (var k = 1; k < ks.length; k++) if (!same(a, p.getValueAtKey(ks[k]))) return true;
+        return false;
+    }
     function fxSel() {
         var seq = app.project.activeSequence;
         if (!seq) return "{}";
@@ -781,13 +788,13 @@ var T0202 = (function () {
             var c = clip.components[i], mn = String(c.matchName);
             if (/ADBE Time Remapping/i.test(mn)) continue;
             var intrinsic = /ADBE Opacity|ADBE Motion/i.test(mn);
-            var ps = [], kn = [], k0 = Infinity, k1 = -Infinity, kc = 0, cn = canonOf(c);
+            var ps = [], kn = [], ck = [], k0 = Infinity, k1 = -Infinity, kc = 0, cn = canonOf(c);
             for (var j = 0; j < c.properties.numItems; j++) {
                 var p = c.properties[j], nm = String(p.displayName || "");
                 if (!nm || nm.charAt(0) === "_" || /Error occurred/i.test(nm)) continue;
                 nm = propEn(nm, j, cn);
                 var kf = false; try { kf = p.isTimeVarying(); } catch (eK) {}
-                if (kf) { try { var kk = p.getKeys(); if (kk && kk.length > 1) { kn.push(q(nm)); kc = Math.max(kc, kk.length); k0 = Math.min(k0, kk[0].seconds); k1 = Math.max(k1, kk[kk.length - 1].seconds); } } catch (eKs) {} }
+                if (kf) { try { var kk = p.getKeys(); if (kk && kk.length > 1) { kn.push(q(nm)); kc = Math.max(kc, kk.length); k0 = Math.min(k0, kk[0].seconds); k1 = Math.max(k1, kk[kk.length - 1].seconds); if (!(intrinsic && /Opacity/.test(mn) && j > 0) && keysMove(p, kk)) ck.push(q(nm)); } } catch (eKs) {} }
                 if (intrinsic && !kf) continue;
                 var v; try { v = kf ? p.getValueAtKey(p.getKeys()[0]) : p.getValue(); } catch (e) { continue; }
                 var sw = null;
@@ -805,7 +812,7 @@ var T0202 = (function () {
                 }
             }
             var sp = k1 > k0 ? Math.round((k1 - k0) / keySpd(clip) * 100) / 100 : 0;
-            if (ps.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(compEn(c, cn)) + ',"p":[' + ps.join(",") + "]" + (sp && !intrinsic ? ',"sp":' + sp + ',"kc":' + kc + ',"kn":['  + kn.join(",") + "]" : "") + "}");
+            if (ps.length || ck.length || (sp && !intrinsic)) out.push('{"i":' + i + ',"n":' + q(compEn(c, cn)) + ',"p":[' + ps.join(",") + "]" + (ck.length ? ',"ck":[' + ck.join(",") + "]" : "") + (sp && !intrinsic ? ',"sp":' + sp + ',"kc":' + kc + ',"kn":['  + kn.join(",") + "]" : "") + "}");
         }
         return '{"id":' + q(clip.nodeId) + ',"t":' + (sel[0].t + 1) + ',"name":' + q(String(clip.name)) + ',"fx":[' + out.join(",") + "]}";
     }
